@@ -1,0 +1,129 @@
+name: Build XPad (iOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_xenia_build:
+        description: 'Skip building Xbox 360 core (faster smoke build of shell + OG Xbox)'
+        required: false
+        default: 'false'
+      rebuild_cores:
+        description: 'Force rebuild of cached Xbox 360 core'
+        required: false
+        default: 'false'
+      runner:
+        description: 'GitHub runner label'
+        required: false
+        default: 'macos-15'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  DUKEX_TAG: v1.0.2
+  XENIOS_REF: xenios
+  STIKJIT_REF: 2.0.1
+  IOS_MIN: "17.4"
+
+jobs:
+  build-xpad:
+    name: Build & package XPad.ipa
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 360
+    steps:
+      - name: Select newest Xcode
+        run: |
+          XCODE_APP="$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$XCODE_APP" ]; then
+            echo "Selecting $XCODE_APP"
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Checkout XPad
+        uses: actions/checkout@v4
+
+      - name: Make scripts executable
+        run: chmod +x scripts/*.sh
+
+      - name: Restore Original Xbox core cache (DukeX ${{ env.DUKEX_TAG }})
+        id: cache-og
+        uses: actions/cache@v4
+        with:
+          path: Vendor/Cores/OriginalXbox
+          key: og-xbox-core-${{ env.DUKEX_TAG }}-v1
+
+      - name: Stage Original Xbox core (libxemu-ios-core.dylib + MoltenVK)
+        run: ./scripts/stage_xemu_core.sh "${{ env.DUKEX_TAG }}" "Vendor/Cores/OriginalXbox"
+
+      - name: Restore Xbox 360 core cache (XeniOS ${{ env.XENIOS_REF }})
+        id: cache-x360
+        if: inputs.skip_xenia_build != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            Vendor/Cores/Xbox360
+            host-tool
+          key: x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}
+          restore-keys: |
+            x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-
+
+      - name: Install build tools (cmake, ninja, ccache, xcodegen, ldid)
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install cmake ninja ccache xcodegen ldid
+
+      - name: Build Xbox 360 core (libxpad-xenia-core.dylib)
+        if: inputs.skip_xenia_build != 'true'
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: |
+          if [ "${{ inputs.rebuild_cores }}" = "true" ]; then
+            rm -rf Vendor/Cores/Xbox360/libxpad-xenia-core.dylib
+          fi
+          ./scripts/build_xenia_core.sh "${{ env.XENIOS_REF }}" "${{ env.IOS_MIN }}" "Vendor/Cores/Xbox360" "xenios-src" "host-tool"
+
+      - name: Fetch and patch StikJIT ${{ env.STIKJIT_REF }}
+        run: |
+          git clone --depth 1 --branch "$STIKJIT_REF" \
+            https://github.com/StikDebug/StikJIT.git Vendor/StikJIT-src
+          python3 scripts/patch_stikjit.py Vendor/StikJIT-src
+
+      - name: Generate XPad.xcodeproj
+        run: xcodegen generate
+
+      - name: Archive XPad (iOS arm64)
+        run: |
+          xcodebuild archive \
+            -project XPad.xcodeproj \
+            -scheme XPad \
+            -destination 'generic/platform=iOS' \
+            -archivePath XPad.xcarchive \
+            -configuration Release \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package XPad.ipa (fakesigned with JIT entitlements)
+        run: ./scripts/package_ipa.sh XPad.xcarchive XPad.ipa
+
+      - name: Upload XPad.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XPad-ipa
+          path: XPad.ipa
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: XPad v1.0.0 (build ${{ github.run_number }})
+          files: XPad.ipa
+          body: |
+            XPad — Dual-Generation Original Xbox + Xbox 360 Emulator & Authentic Dashboard for iPad (A16 through M1–M5) with Built-In StikJIT.
+
+            Install: Open on iPad → download `XPad.ipa` → Share → AltStore / SideStore.
+            Website: https://dokmenkaan-lab.github.io/XPad/

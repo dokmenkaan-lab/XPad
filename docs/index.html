@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XPad — Dual-Generation Xbox Emulator & Dashboard for iPad</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+
+  <header class="nav">
+    <div class="brand">
+      <img src="favicon.svg" alt="XPad" class="logo" />
+      <span>XPad</span>
+    </div>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#devices">A16–M5 Matrix</a>
+      <a href="#install">Sideload &amp; JIT</a>
+      <a href="https://github.com/dokmenkaan-lab/XPad" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="pill">Original Xbox + Xbox 360 · Built-In StikJIT · iPadOS 17.4+</div>
+      <h1>Every Generation of Classic Xbox.<br /><span>Right on Your iPad.</span></h1>
+      <p class="lead">
+        Dual-generation <strong>Original Xbox</strong> (xemu + MoltenVK) and <strong>Xbox 360</strong> (XeniOS ARM64 JIT + MetalFX)
+        wrapped inside an authentic 3-theme Xbox Dashboard — tuned from <strong>iPad A16 (6 GB)</strong> through <strong>M1–M5 iPad Pro (16 GB)</strong>.
+      </p>
+      <div class="cta-row">
+        <a id="download-btn" class="btn btn-primary" href="https://github.com/dokmenkaan-lab/XPad/releases" target="_blank" rel="noopener">
+          Download Latest XPad.ipa
+        </a>
+        <a id="altstore-btn" class="btn btn-secondary" href="altstore://source?url=https://dokmenkaan-lab.github.io/XPad/altstore-source.json">
+          Add AltStore Source
+        </a>
+        <a class="btn btn-ghost" href="#install">JIT Setup Guide</a>
+      </div>
+      <div id="release-meta" class="release-meta">Checking latest GitHub release…</div>
+    </section>
+
+    <section id="features" class="section">
+      <h2>Built Like a Console</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>3 Switchable Xbox Dashboards</h3>
+          <p>Switch instantly between <strong>Xbox Series X|S</strong> obsidian tiles, classic <strong>Xbox 360 Blades</strong> (2005), and the glowing <strong>Original Xbox (2001) Orb</strong>.</p>
+        </article>
+        <article class="card">
+          <h3>Built-In StikJIT Engine</h3>
+          <p>Embeds <code>XPadJITHelper.appex</code> with patched StikJIT 2.0.1 for <strong>Universal (<code>brk #0xf00d</code>)</strong> &amp; <strong>Legacy (<code>brk #0x69</code>)</strong> TXM blessing — plus StikDebug, AltJIT &amp; SideStore fallbacks.</p>
+        </article>
+        <article class="card">
+          <h3>Dual-Gen Metal Cores</h3>
+          <p><strong>Original Xbox</strong> boots straight into the real Xbox Dashboard or your <code>.xiso</code>/<code>.iso</code> discs via MoltenVK. <strong>Xbox 360</strong> runs PowerPC-to-ARM64 JIT with MetalFX upscaling.</p>
+        </article>
+        <article class="card">
+          <h3>Controllers &amp; Duke Touch Skin</h3>
+          <p>Full Xbox Wireless, Elite, DualSense &amp; MFi support with CoreHaptics rumble, plus customizable on-screen layouts including Original Xbox Black &amp; White buttons.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="devices" class="section">
+      <h2>iPad A16 → M5 Adaptive Matrix</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>iPad Tier</th>
+              <th>RAM</th>
+              <th>Original Xbox Preset</th>
+              <th>Xbox 360 Preset</th>
+              <th>Safe JIT Cache (Free ID)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>iPad (A16)</strong></td>
+              <td>6 GB</td>
+              <td>1x (480p/720p) · 64 MB RAM</td>
+              <td>1x (720p) · MetalFX Balanced</td>
+              <td>64 MB (Jetsam-safe clamp)</td>
+            </tr>
+            <tr>
+              <td><strong>iPad Air / Pro (M1–M3)</strong></td>
+              <td>8 GB</td>
+              <td>2x · 64/128 MB RAM</td>
+              <td>1x–1.25x · MetalFX Quality</td>
+              <td>96 MB</td>
+            </tr>
+            <tr>
+              <td><strong>iPad Air / Pro (M4–M5)</strong></td>
+              <td>8 GB</td>
+              <td>2x · 128 MB RAM</td>
+              <td>1.5x · MetalFX Quality · Readback</td>
+              <td>96 MB</td>
+            </tr>
+            <tr>
+              <td><strong>iPad Pro (M1–M5)</strong></td>
+              <td>16 GB</td>
+              <td>3x · 128 MB RAM</td>
+              <td>1.5x–2x (1440p) · 120 Hz ProMotion</td>
+              <td>128–256 MB (with high-mem ent.)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <h2>Sideload &amp; One-Time JIT Setup</h2>
+      <ol class="steps">
+        <li><strong>Install XPad.ipa:</strong> Download from GitHub Releases or tap <em>Add AltStore Source</em>, then install via <strong>AltStore</strong>, <strong>SideStore</strong>, or <strong>Sideloadly</strong>.</li>
+        <li><strong>Enable Developer Mode:</strong> Open <em>Settings → Privacy &amp; Security → Developer Mode</em> and restart your iPad.</li>
+        <li><strong>Import Pairing File:</strong> Create your <code>.mobiledevicepairing</code> / <code>.plist</code> file with <code>iloader</code> or <code>idevice_pair</code>, then open <strong>XPad → JIT Center → Import Pairing File</strong>.</li>
+        <li><strong>Turn ON LocalDevVPN:</strong> Tap <em>Prepare Device &amp; Mount DDI</em> once inside JIT Center. On every game launch, XPad arms JIT automatically.</li>
+        <li><strong>Supply Your Own Files:</strong> XPad contains <em>zero</em> copyrighted BIOS, MCPX, HDD, NAND, or game files. Import your own dumps via <strong>BIOS &amp; System Files</strong>.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <p>XPad is an open-source research project. Not affiliated with Microsoft or Xbox. Supply your own legally dumped system files and games.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

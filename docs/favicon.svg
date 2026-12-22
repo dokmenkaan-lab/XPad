@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="g" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#7cff88"/>
+      <stop offset="55%" stop-color="#1e9e2b"/>
+      <stop offset="100%" stop-color="#072b0c"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0b0e11"/>
+  <circle cx="32" cy="32" r="22" fill="url(#g)" stroke="#7cff88" stroke-width="1.5"/>
+  <path d="M20 20 L44 44 M44 20 L20 44" stroke="#f0fff2" stroke-width="5.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,40 @@
+{
+  "name": "XPad Official Source",
+  "identifier": "com.xpad.app.source",
+  "subtitle": "Dual-Generation Original Xbox & Xbox 360 Emulator for iPad",
+  "description": "Sideload XPad with built-in StikJIT, authentic 3-theme Xbox Dashboard, and A16–M5 adaptive presets.",
+  "website": "https://dokmenkaan-lab.github.io/XPad/",
+  "iconURL": "https://dokmenkaan-lab.github.io/XPad/favicon.svg",
+  "tintColor": "#52B043",
+  "apps": [
+    {
+      "name": "XPad",
+      "bundleIdentifier": "com.xpad.app",
+      "developerName": "dokmenkaan-lab",
+      "subtitle": "Original Xbox + Xbox 360 on iPad",
+      "localizedDescription": "Dual-generation Original Xbox (xemu + MoltenVK) and Xbox 360 (XeniOS ARM64 JIT + MetalFX) emulator with authentic switchable Xbox Dashboards (Series X|S, Xbox 360 Blades, Original Xbox 2001 Orb) and Built-In StikJIT.",
+      "iconURL": "https://dokmenkaan-lab.github.io/XPad/favicon.svg",
+      "tintColor": "#52B043",
+      "category": "games",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-22",
+          "downloadURL": "https://github.com/dokmenkaan-lab/XPad/releases/latest/download/XPad.ipa",
+          "localizedDescription": "Initial dual-generation XPad release with Built-In StikJIT and A16–M5 profiles.",
+          "size": 0
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [
+          "get-task-allow",
+          "com.apple.developer.kernel.increased-memory-limit",
+          "com.apple.developer.kernel.extended-virtual-addressing"
+        ],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Used to connect to the local Remote Pairing endpoint for Built-In JIT."
+        }
+      }
+    }
+  ]
+}
