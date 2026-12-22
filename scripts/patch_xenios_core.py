@@ -94,11 +94,36 @@ def inject_bridge() -> None:
     print("[ok]   src/xenia/app/CMakeLists.txt patched with XPAD_BUILD_CORE_DYLIB hook")
 
 
+def patch_phase_audio_ios17() -> None:
+    phase_mm = XENIOS_ROOT / "src" / "xenia" / "apu" / "phase" / "phase_audio_driver.mm"
+    if not phase_mm.exists():
+        print("[skip] phase_audio_driver.mm not found")
+        return
+    text = phase_mm.read_text(encoding="utf-8")
+    marker = "xpad_phase_ios18_guard"
+    if marker in text:
+        print("[skip] phase_audio_driver.mm already patched")
+        return
+    old = "    listener_.automaticHeadTrackingFlags = PHASEAutomaticHeadTrackingFlagOrientation;"
+    new = (
+        f"    // {marker}: API requires iOS 18.0+; XPad targets iOS 17.4+\n"
+        "    if (@available(iOS 18.0, *)) {\n"
+        "      listener_.automaticHeadTrackingFlags = PHASEAutomaticHeadTrackingFlagOrientation;\n"
+        "    }"
+    )
+    if old not in text:
+        print("[warn] PHASE automaticHeadTrackingFlags line not found; skipping guard")
+        return
+    phase_mm.write_text(text.replace(old, new, 1), encoding="utf-8")
+    print("[ok]   phase_audio_driver.mm guarded for iOS 17.4+")
+
+
 def main() -> None:
     if not XENIOS_ROOT.exists():
         sys.exit(f"[FAIL] XeniOS directory not found: {XENIOS_ROOT}")
     patch_root_cmake()
     inject_bridge()
+    patch_phase_audio_ios17()
     print("[done] XeniOS patched for XPad core dylib build.")
 
 

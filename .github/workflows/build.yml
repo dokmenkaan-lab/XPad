@@ -136,8 +136,42 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
           name: XPad v1.0.0 (build ${{ github.run_number }})
           files: XPad.ipa
+          make_latest: true
           body: |
             XPad — Dual-Generation Original Xbox + Xbox 360 Emulator & Authentic Dashboard for iPad (A16 through M1–M5) with Built-In StikJIT.
 
             Install: Open on iPad → download `XPad.ipa` → Share → AltStore / SideStore.
             Website: https://dokmenkaan-lab.github.io/XPad/
+
+      - name: Update AltStore / SideStore source JSON with real IPA size & sha256
+        if: github.ref == 'refs/heads/main'
+        run: |
+          TAG="${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}"
+          IPA_SIZE="$(wc -c < XPad.ipa | tr -d ' ')"
+          IPA_SHA="$(shasum -a 256 XPad.ipa | awk '{print $1}')"
+          TODAY="$(date -u +%Y-%m-%d)"
+          URL="https://github.com/dokmenkaan-lab/XPad/releases/download/${TAG}/XPad.ipa"
+          BUILD_NUM="${{ github.run_number }}"
+          python3 - "$URL" "$IPA_SIZE" "$IPA_SHA" "$TODAY" "$BUILD_NUM" "$TAG" << 'PY'
+          import json, pathlib, sys
+          url, size, sha, date, build_num, tag = sys.argv[1:7]
+          p = pathlib.Path("docs/altstore-source.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          ver = data["apps"][0]["versions"][0]
+          ver["buildVersion"] = build_num
+          ver["date"] = date
+          ver["downloadURL"] = url
+          ver["size"] = int(size)
+          ver["sha256"] = sha
+          ver["localizedDescription"] = f"XPad {tag} (built {date}) with Original Xbox, Xbox 360, and built-in StikJIT."
+          p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git add docs/altstore-source.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update AltStore source for ${TAG}"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          fi

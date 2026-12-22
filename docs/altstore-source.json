@@ -1,30 +1,24 @@
 {
-  "name": "XPad Official Source",
+  "name": "XPad",
   "identifier": "com.xpad.app.source",
-  "subtitle": "Dual-Generation Original Xbox & Xbox 360 Emulator for iPad",
-  "description": "Sideload XPad with built-in StikJIT, authentic 3-theme Xbox Dashboard, and A16–M5 adaptive presets.",
+  "subtitle": "Original Xbox and Xbox 360 emulator for iPad",
+  "description": "Official AltStore and SideStore source for XPad. Dual-generation Original Xbox (xemu + MoltenVK) and Xbox 360 (XeniOS ARM64 + Metal) with built-in StikJIT.",
   "website": "https://dokmenkaan-lab.github.io/XPad/",
-  "iconURL": "https://dokmenkaan-lab.github.io/XPad/favicon.svg",
-  "tintColor": "#52B043",
+  "iconURL": "https://dokmenkaan-lab.github.io/XPad/icon.png",
+  "tintColor": "#107C10",
+  "featuredApps": [
+    "com.xpad.app"
+  ],
   "apps": [
     {
       "name": "XPad",
       "bundleIdentifier": "com.xpad.app",
       "developerName": "dokmenkaan-lab",
-      "subtitle": "Original Xbox + Xbox 360 on iPad",
-      "localizedDescription": "Dual-generation Original Xbox (xemu + MoltenVK) and Xbox 360 (XeniOS ARM64 JIT + MetalFX) emulator with authentic switchable Xbox Dashboards (Series X|S, Xbox 360 Blades, Original Xbox 2001 Orb) and Built-In StikJIT.",
-      "iconURL": "https://dokmenkaan-lab.github.io/XPad/favicon.svg",
-      "tintColor": "#52B043",
+      "subtitle": "Original Xbox and Xbox 360 on iPad",
+      "localizedDescription": "Run Original Xbox (xemu + MoltenVK) and Xbox 360 (XeniOS ARM64 JIT + MetalFX) games on A16 through M5 iPads with built-in StikJIT and three switchable Xbox dashboards.",
+      "iconURL": "https://dokmenkaan-lab.github.io/XPad/icon.png",
+      "tintColor": "#107C10",
       "category": "games",
-      "versions": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-22",
-          "downloadURL": "https://github.com/dokmenkaan-lab/XPad/releases/latest/download/XPad.ipa",
-          "localizedDescription": "Initial dual-generation XPad release with Built-In StikJIT and A16–M5 profiles.",
-          "size": 0
-        }
-      ],
       "appPermissions": {
         "entitlements": [
           "get-task-allow",
@@ -32,9 +26,21 @@
           "com.apple.developer.kernel.extended-virtual-addressing"
         ],
         "privacy": {
-          "NSLocalNetworkUsageDescription": "Used to connect to the local Remote Pairing endpoint for Built-In JIT."
+          "NSLocalNetworkUsageDescription": "Connects to the local loopback pairing service to enable built-in JIT compilation."
         }
-      }
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-22",
+          "localizedDescription": "Initial dual-generation XPad release with built-in StikJIT and A16-M5 profiles.",
+          "downloadURL": "https://github.com/dokmenkaan-lab/XPad/releases/latest/download/XPad.ipa",
+          "size": 0,
+          "minOSVersion": "17.4"
+        }
+      ]
     }
-  ]
+  ],
+  "news": []
 }
