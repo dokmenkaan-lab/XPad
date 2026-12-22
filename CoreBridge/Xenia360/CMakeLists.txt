@@ -37,7 +37,6 @@ target_link_libraries(xpad-xenia-core PRIVATE
   xenia-cpu-backend-a64
   xenia-gpu
   xenia-gpu-metal
-  xenia-gpu-null
   xenia-helper-sdl
   xenia-hid
   xenia-hid-nop

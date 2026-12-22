@@ -62,15 +62,16 @@ jobs:
       - name: Restore Xbox 360 core cache (XeniOS ${{ env.XENIOS_REF }})
         id: cache-x360
         if: inputs.skip_xenia_build != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             Vendor/Cores/Xbox360
             host-tool
             .ccache
             .slang-cache
-          key: x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}
+          key: x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-${{ github.run_id }}
           restore-keys: |
+            x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-
             x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-
 
       - name: Install build tools (cmake, ninja, ccache, xcodegen, ldid)
@@ -88,6 +89,17 @@ jobs:
             rm -rf Vendor/Cores/Xbox360/libxpad-xenia-core.dylib
           fi
           ./scripts/build_xenia_core.sh "${{ env.XENIOS_REF }}" "${{ env.IOS_MIN }}" "Vendor/Cores/Xbox360" "xenios-src" "host-tool"
+
+      - name: Save Xbox 360 core & ccache (always, so retries are fast)
+        if: always() && inputs.skip_xenia_build != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            Vendor/Cores/Xbox360
+            host-tool
+            .ccache
+            .slang-cache
+          key: x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-${{ github.run_id }}
 
       - name: Fetch and patch StikJIT 2.0.1
         run: |

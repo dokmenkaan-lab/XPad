@@ -22,6 +22,7 @@
 #include "xenia/base/logging.h"
 #include "xenia/cpu/backend/jit_memory_ios.h"
 #include "xenia/emulator.h"
+#include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/metal/metal_graphics_system.h"
 #include "xenia/hid/input.h"
 #include "xenia/hid/input_driver.h"
@@ -35,11 +36,7 @@
 DECLARE_string(gpu);
 DECLARE_string(apu);
 DECLARE_string(cpu);
-DECLARE_bool(vsync);
-DECLARE_int32(draw_resolution_scale_x);
-DECLARE_int32(draw_resolution_scale_y);
 DECLARE_bool(metal_presenter_use_metalfx);
-DECLARE_bool(readback_resolve);
 
 namespace {
 
@@ -92,7 +89,8 @@ class XPadXeniaWindow final : public xe::ui::Window {
     if (auto* surf = dynamic_cast<xe::ui::iOSUIViewSurface*>(surface())) {
       surf->ConfigureMetalLayer(width, height, last_scale_);
     }
-    HandleSizeChange(width, height);
+    xe::ui::WindowDestructionReceiver destruction_receiver(this);
+    OnActualSizeUpdate(width, height, destruction_receiver);
   }
 
  protected:
@@ -242,11 +240,10 @@ bool xpad_xenia_init(const xpad_xenia_config_t* config) {
 
   cvars::gpu = "metal";
   cvars::apu = config->mute_audio ? "nop" : (config->prefer_phase_audio ? "phase" : "sdl");
-  cvars::vsync = config->vsync;
-  cvars::draw_resolution_scale_x = std::max(1, std::min(3, config->resolution_scale));
-  cvars::draw_resolution_scale_y = std::max(1, std::min(3, config->resolution_scale));
   cvars::metal_presenter_use_metalfx = (config->metalfx_mode > 0);
-  cvars::readback_resolve = config->readback_resolve;
+  xe::gpu::SetGuestDisplayRefreshCap(config->vsync);
+  xe::gpu::SetFramerateLimit(
+      config->target_fps > 0 ? static_cast<uint32_t>(config->target_fps) : 0);
 
   if (!g_app_context) {
     g_app_context = std::make_unique<XPadAppContext>();
