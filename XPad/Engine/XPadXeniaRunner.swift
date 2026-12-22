@@ -29,94 +29,6 @@ struct XPadXeniaTelemetry: Equatable {
     var status: String = "Idle"
 }
 
-/// C-ABI matching `CoreBridge/Xenia360/xpad_xenia_bridge.h`
-private struct CXPadXeniaConfig {
-    var storage_root: UnsafePointer<CChar>?
-    var content_root: UnsafePointer<CChar>?
-    var cache_root: UnsafePointer<CChar>?
-    var resolution_scale: Int32
-    var metalfx_mode: Int32
-    var jit_cache_mb: Int32
-    var target_fps: Int32
-    var use_interpreter: Bool
-    var vsync: Bool
-    var readback_resolve: Bool
-    var mute_audio: Bool
-    var prefer_phase_audio: Bool
-}
-
-private struct CXPadXeniaTouchState {
-    var buttons: UInt16
-    var left_trigger: UInt8
-    var right_trigger: UInt8
-    var thumb_lx: Int16
-    var thumb_ly: Int16
-    var thumb_rx: Int16
-    var thumb_ry: Int16
-}
-
-private struct CXPadXeniaStats {
-    var fps: Float = 0
-    var frame_time_ms: Float = 0
-    var shaders_compiled: UInt32 = 0
-    var title_id: UInt32 = 0
-    var running: Bool = false
-    var paused: Bool = false
-    var jit_active: Bool = false
-    var txm_active: Bool = false
-    var status: (
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar,
-        CChar, CChar, CChar, CChar, CChar, CChar, CChar, CChar
-    ) = (
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-    )
-}
-
 @MainActor
 final class XPadXeniaRunner: ObservableObject {
     enum RunnerState: Equatable {
@@ -135,14 +47,14 @@ final class XPadXeniaRunner: ObservableObject {
         }
     }
 
-    private typealias InitFn = @convention(c) (UnsafePointer<CXPadXeniaConfig>?) -> Bool
+    private typealias InitFn = @convention(c) (UnsafePointer<xpad_xenia_config_t>?) -> Bool
     private typealias AttachViewFn = @convention(c) (UnsafeMutableRawPointer?) -> Bool
     private typealias ResizeFn = @convention(c) (UInt32, UInt32, Double) -> Void
     private typealias LaunchFn = @convention(c) (UnsafePointer<CChar>?) -> Bool
-    private typealias SetTouchFn = @convention(c) (UnsafePointer<CXPadXeniaTouchState>?) -> Void
+    private typealias SetTouchFn = @convention(c) (UnsafePointer<xpad_xenia_touch_state_t>?) -> Void
     private typealias PauseFn = @convention(c) (Bool) -> Void
     private typealias StopFn = @convention(c) () -> Void
-    private typealias GetStatsFn = @convention(c) (UnsafeMutablePointer<CXPadXeniaStats>?) -> Void
+    private typealias GetStatsFn = @convention(c) (UnsafeMutablePointer<xpad_xenia_stats_t>?) -> Void
     private typealias UsesTXMFn = @convention(c) () -> Bool
 
     @Published private(set) var state: RunnerState = .unavailable("Checking libxpad-xenia-core.dylib...")
@@ -198,7 +110,7 @@ final class XPadXeniaRunner: ObservableObject {
     }
 
     func updateTouchState(_ virtual: XPadControllerHub.VirtualGamepadState) {
-        var cState = CXPadXeniaTouchState(
+        var cState = xpad_xenia_touch_state_t(
             buttons: virtual.buttons,
             left_trigger: virtual.leftTrigger,
             right_trigger: virtual.rightTrigger,
@@ -237,7 +149,7 @@ final class XPadXeniaRunner: ObservableObject {
             let initialized = config.storageRoot.path.withCString { storagePtr in
                 config.contentRoot.path.withCString { contentPtr in
                     config.cacheRoot.path.withCString { cachePtr in
-                        var cCfg = CXPadXeniaConfig(
+                        var cCfg = xpad_xenia_config_t(
                             storage_root: storagePtr,
                             content_root: contentPtr,
                             cache_root: cachePtr,
@@ -316,7 +228,7 @@ final class XPadXeniaRunner: ObservableObject {
 
     private func pollStats() {
         guard let getStatsFn else { return }
-        var raw = CXPadXeniaStats()
+        var raw = xpad_xenia_stats_t()
         getStatsFn(&raw)
         let statusStr = withUnsafePointer(to: &raw.status) { ptr in
             ptr.withMemoryRebound(to: CChar.self, capacity: 256) {
