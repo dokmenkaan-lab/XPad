@@ -111,7 +111,7 @@ final class XPadJITService: NSObject, NSExtensionRequestHandling {
                 return reply
             }
             reply.txmPresent = StikJIT.isTXMPresent
-            let chosenScript: StikJIT.JITScript = (request.scriptMode == .legacy) ? .legacy : .universal
+            let chosenScript: StikJIT.Script = (request.scriptMode == .legacy) ? .legacy : .universal
             do {
                 try withTemporaryPairingFile(pairingData) { pairingURL in
                     appendLog("Arming StikJIT with \(request.scriptMode.shortName).js (force=\(request.forceScript))...")
