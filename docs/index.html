@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="series">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XPad — Dual-Generation Xbox Emulator & Dashboard for iPad</title>
+  <title>XPad — Free iPad Xbox Emulator, Download Center &amp; Game Specs Menu</title>
+  <meta name="description" content="Download XPad for iPad (A16 through M1–M5), browse recommended specs for Original Xbox and Xbox 360 games, and export tuned configs for free." />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -11,58 +12,130 @@
   <div class="ambient ambient-a"></div>
   <div class="ambient ambient-b"></div>
 
-  <header class="nav">
-    <div class="brand">
-      <img src="favicon.svg" alt="XPad" class="logo" />
-      <span>XPad</span>
+  <header class="nav-wrap">
+    <div class="nav">
+      <a class="brand" href="#top">
+        <img src="favicon.svg" alt="XPad" class="logo" />
+        <span>XPad</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary menu">
+        <a href="#download">Download</a>
+        <a href="#games-menu">Games &amp; Specs</a>
+        <a href="#devices">A16–M5 Matrix</a>
+        <a href="#install">Sideload &amp; JIT</a>
+        <a href="https://github.com/dokmenkaan-lab/XPad" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="theme-switcher" role="group" aria-label="Dashboard theme preview">
+        <button type="button" class="theme-pill active" data-set-theme="series" title="Preview Series X|S theme">Series X|S</button>
+        <button type="button" class="theme-pill" data-set-theme="blades" title="Preview Xbox 360 Blades theme">360 Blades</button>
+        <button type="button" class="theme-pill" data-set-theme="orb" title="Preview Original Xbox 2001 Orb theme">OG 2001</button>
+      </div>
     </div>
-    <nav>
-      <a href="#features">Features</a>
-      <a href="#devices">A16–M5 Matrix</a>
-      <a href="#install">Sideload &amp; JIT</a>
-      <a href="https://github.com/dokmenkaan-lab/XPad" target="_blank" rel="noopener">GitHub</a>
-    </nav>
   </header>
 
-  <main>
+  <main id="top">
     <section class="hero">
-      <div class="pill">Original Xbox + Xbox 360 · Built-In StikJIT · iPadOS 17.4+</div>
+      <div class="pill">100% Free · Hosted on GitHub Pages · No Domain Required · iPadOS 17.4+</div>
       <h1>Every Generation of Classic Xbox.<br /><span>Right on Your iPad.</span></h1>
       <p class="lead">
         Dual-generation <strong>Original Xbox</strong> (xemu + MoltenVK) and <strong>Xbox 360</strong> (XeniOS ARM64 JIT + MetalFX)
-        wrapped inside an authentic 3-theme Xbox Dashboard — tuned from <strong>iPad A16 (6 GB)</strong> through <strong>M1–M5 iPad Pro (16 GB)</strong>.
+        with an authentic 3-theme Xbox Dashboard, Built-In StikJIT, and an interactive <strong>Games &amp; Recommended Specs Menu</strong> tuned from <strong>iPad A16 (6 GB)</strong> through <strong>M1–M5 iPad Pro (16 GB)</strong>.
       </p>
       <div class="cta-row">
         <a id="download-btn" class="btn btn-primary" href="https://github.com/dokmenkaan-lab/XPad/releases" target="_blank" rel="noopener">
-          Download Latest XPad.ipa
+          Download XPad.ipa
         </a>
-        <a id="altstore-btn" class="btn btn-secondary" href="altstore://source?url=https://dokmenkaan-lab.github.io/XPad/altstore-source.json">
-          Add AltStore Source
+        <a class="btn btn-secondary" href="#games-menu">
+          Open Games &amp; Specs Menu
         </a>
         <a class="btn btn-ghost" href="#install">JIT Setup Guide</a>
       </div>
       <div id="release-meta" class="release-meta">Checking latest GitHub release…</div>
     </section>
 
-    <section id="features" class="section">
-      <h2>Built Like a Console</h2>
-      <div class="grid">
-        <article class="card">
-          <h3>3 Switchable Xbox Dashboards</h3>
-          <p>Switch instantly between <strong>Xbox Series X|S</strong> obsidian tiles, classic <strong>Xbox 360 Blades</strong> (2005), and the glowing <strong>Original Xbox (2001) Orb</strong>.</p>
+    <section id="download" class="section">
+      <div class="section-head">
+        <h2>Download Center</h2>
+        <p class="muted">Zero cost, zero ads, no custom domain — served directly from GitHub Pages &amp; GitHub Releases.</p>
+      </div>
+      <div class="download-grid">
+        <article class="card dl-card dl-featured">
+          <div class="dl-tag">Recommended</div>
+          <h3>XPad.ipa (Latest Build)</h3>
+          <p id="dl-card-meta">Includes <code>XPad.app</code>, Built-In <code>XPadJITHelper.appex</code>, Original Xbox core (<code>xemu</code> + MoltenVK), and Xbox 360 core (<code>XeniOS</code> ARM64 + Metal).</p>
+          <div class="dl-actions">
+            <a id="download-btn-card" class="btn btn-primary btn-sm" href="https://github.com/dokmenkaan-lab/XPad/releases" target="_blank" rel="noopener">Download XPad.ipa</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/dokmenkaan-lab/XPad/actions" target="_blank" rel="noopener">View CI Builds</a>
+          </div>
         </article>
-        <article class="card">
-          <h3>Built-In StikJIT Engine</h3>
-          <p>Embeds <code>XPadJITHelper.appex</code> with patched StikJIT 2.0.1 for <strong>Universal (<code>brk #0xf00d</code>)</strong> &amp; <strong>Legacy (<code>brk #0x69</code>)</strong> TXM blessing — plus StikDebug, AltJIT &amp; SideStore fallbacks.</p>
+
+        <article class="card dl-card">
+          <div class="dl-tag dl-tag-alt">One-Tap Sources</div>
+          <h3>AltStore &amp; SideStore</h3>
+          <p>Add XPad's official free source URL so updates appear automatically inside your sideload app.</p>
+          <div class="dl-actions">
+            <a class="btn btn-secondary btn-sm" href="altstore://source?url=https://dokmenkaan-lab.github.io/XPad/altstore-source.json">Add AltStore</a>
+            <a class="btn btn-ghost btn-sm" href="sidestore://source?url=https://dokmenkaan-lab.github.io/XPad/altstore-source.json">Add SideStore</a>
+          </div>
         </article>
-        <article class="card">
-          <h3>Dual-Gen Metal Cores</h3>
-          <p><strong>Original Xbox</strong> boots straight into the real Xbox Dashboard or your <code>.xiso</code>/<code>.iso</code> discs via MoltenVK. <strong>Xbox 360</strong> runs PowerPC-to-ARM64 JIT with MetalFX upscaling.</p>
+
+        <article class="card dl-card">
+          <div class="dl-tag dl-tag-alt">Companion Tools</div>
+          <h3>Built-In JIT Helpers</h3>
+          <p>Turn on <strong>LocalDevVPN</strong> for loopback RSD pairing, and generate your pairing file once using <code>iloader</code> or <code>idevice_pair</code>.</p>
+          <div class="dl-actions">
+            <a class="btn btn-ghost btn-sm" href="https://apps.apple.com/search?term=LocalDevVPN" target="_blank" rel="noopener">LocalDevVPN</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/jkcoxson/idevice_pair/releases" target="_blank" rel="noopener">idevice_pair</a>
+          </div>
         </article>
-        <article class="card">
-          <h3>Controllers &amp; Duke Touch Skin</h3>
-          <p>Full Xbox Wireless, Elite, DualSense &amp; MFi support with CoreHaptics rumble, plus customizable on-screen layouts including Original Xbox Black &amp; White buttons.</p>
-        </article>
+      </div>
+    </section>
+
+    <section id="games-menu" class="section">
+      <div class="section-head">
+        <h2>Games &amp; Recommended Specs Menu</h2>
+        <p class="muted">Pick your iPad and signing mode to compute exact FPS expectations, resolution scale, MetalFX preset, and safe JIT cache — then export a ready-to-import config or view legal setup instructions.</p>
+      </div>
+
+      <div class="controls-bar" role="region" aria-label="Game catalog filters and hardware selector">
+        <label class="control-group">
+          <span>Your iPad</span>
+          <select id="device-select">
+            <option value="a16-6">iPad (A16) — 6 GB RAM</option>
+            <option value="m13-8" selected>iPad Air / Pro (M1–M3) — 8 GB RAM</option>
+            <option value="m45-8">iPad Air / Pro (M4–M5) — 8 GB RAM</option>
+            <option value="m15-16">iPad Pro (M1–M5) — 16 GB RAM</option>
+          </select>
+        </label>
+
+        <label class="control-group">
+          <span>Signing Mode</span>
+          <select id="signing-select">
+            <option value="free" selected>Free Apple ID (AltStore / SideStore)</option>
+            <option value="paid">Paid Dev / High-Memory Ent.</option>
+          </select>
+        </label>
+
+        <label class="control-group control-search">
+          <span>Search Games</span>
+          <input id="game-search" type="search" placeholder="Halo, Forza, Ninja Gaiden, Homebrew…" />
+        </label>
+      </div>
+
+      <div class="filter-row">
+        <div class="chip-group" role="tablist" aria-label="Console generation filter">
+          <button type="button" class="chip active" data-gen="all">All (<span id="count-all">14</span>)</button>
+          <button type="button" class="chip" data-gen="og">Original Xbox</button>
+          <button type="button" class="chip" data-gen="x360">Xbox 360</button>
+          <button type="button" class="chip" data-gen="homebrew">Free Homebrew</button>
+        </div>
+        <div id="active-profile-banner" class="profile-banner"></div>
+      </div>
+
+      <div id="games-grid" class="games-grid"></div>
+
+      <div class="legal-note">
+        <strong>Legal Notice:</strong> XPad does <em>not</em> host or link to copyrighted Xbox games, ISO dumps, BIOS ROMs, MCPX files, or NAND images. Use <strong>Get Game &amp; Specs</strong> for exact legal self-dumping &amp; import paths, or try the free open-source <strong>NXDK Homebrew Suite</strong>.
       </div>
     </section>
 
@@ -116,18 +189,36 @@
     <section id="install" class="section">
       <h2>Sideload &amp; One-Time JIT Setup</h2>
       <ol class="steps">
-        <li><strong>Install XPad.ipa:</strong> Download from GitHub Releases or tap <em>Add AltStore Source</em>, then install via <strong>AltStore</strong>, <strong>SideStore</strong>, or <strong>Sideloadly</strong>.</li>
+        <li><strong>Install XPad.ipa:</strong> Download from the <em>Download Center</em> above or tap <em>Add AltStore / SideStore</em>.</li>
         <li><strong>Enable Developer Mode:</strong> Open <em>Settings → Privacy &amp; Security → Developer Mode</em> and restart your iPad.</li>
         <li><strong>Import Pairing File:</strong> Create your <code>.mobiledevicepairing</code> / <code>.plist</code> file with <code>iloader</code> or <code>idevice_pair</code>, then open <strong>XPad → JIT Center → Import Pairing File</strong>.</li>
-        <li><strong>Turn ON LocalDevVPN:</strong> Tap <em>Prepare Device &amp; Mount DDI</em> once inside JIT Center. On every game launch, XPad arms JIT automatically.</li>
-        <li><strong>Supply Your Own Files:</strong> XPad contains <em>zero</em> copyrighted BIOS, MCPX, HDD, NAND, or game files. Import your own dumps via <strong>BIOS &amp; System Files</strong>.</li>
+        <li><strong>Turn ON LocalDevVPN:</strong> Tap <em>Prepare Device &amp; Mount DDI</em> once inside JIT Center. On every game launch, XPad arms Built-In StikJIT automatically.</li>
+        <li><strong>Drop In Your Games &amp; BIOS:</strong> Copy your legally dumped files into <code>Files → On My iPad → XPad/XboxOriginal/ROMs</code> or <code>XPad/Xbox360/ROMs</code>, then import the tuned config downloaded from the menu above.</li>
       </ol>
     </section>
   </main>
 
   <footer>
-    <p>XPad is an open-source research project. Not affiliated with Microsoft or Xbox. Supply your own legally dumped system files and games.</p>
+    <p>XPad is an open-source research project hosted free on GitHub Pages. Not affiliated with Microsoft or Xbox. Supply your own legally dumped system files and games.</p>
   </footer>
+
+  <!-- Game Details & Legal Get Instructions Modal -->
+  <div id="game-modal" class="modal-backdrop" hidden aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <div>
+          <span id="modal-gen" class="badge"></span>
+          <h3 id="modal-title"></h3>
+        </div>
+        <button type="button" id="modal-close" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" id="modal-download-cfg" class="btn btn-primary btn-sm">Download Recommended Config</button>
+        <a id="modal-extra-link" class="btn btn-secondary btn-sm" href="https://github.com/dokmenkaan-lab/XPad/releases" target="_blank" rel="noopener">Get XPad.ipa</a>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
