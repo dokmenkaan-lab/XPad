@@ -39,7 +39,9 @@ if [[ -d "$REPO_ROOT/.slang-cache" && ! -d ".slang" ]]; then
   cp -a "$REPO_ROOT/.slang-cache" ".slang"
 fi
 
-if [[ ! -d ".slang" ]]; then
+SLANGC_BIN="$(find .slang -type f -name slangc -perm -u+x -print -quit 2>/dev/null || true)"
+if [[ -z "$SLANGC_BIN" ]] || ! "$SLANGC_BIN" -v >/dev/null 2>&1; then
+  rm -rf ".slang" "$REPO_ROOT/.slang-cache"
   echo "[xenia] Downloading Slang shader compiler..."
   ./xenia-build.py slang
 fi
@@ -54,10 +56,11 @@ popd >/dev/null
 echo "[xenia] Patching XeniOS with XPad bridge..."
 python3 scripts/patch_xenios_core.py "$SRC_DIR" "CoreBridge/Xenia360" "$IOS_MIN"
 
-# Build host xenia-shader-cc tool (cached across CI runs)
+# Build host xenia-shader-cc tool (cached across CI runs; verify runnable on current host arch)
 mkdir -p "$HOST_TOOL_DIR"
 SHADER_CC="$PWD/$HOST_TOOL_DIR/xenia-shader-cc"
-if [[ ! -x "$SHADER_CC" ]]; then
+if [[ ! -x "$SHADER_CC" ]] || ! "$SHADER_CC" --help >/dev/null 2>&1; then
+  rm -f "$SHADER_CC"
   echo "[xenia] Building host xenia-shader-cc..."
   cmake -S "$SRC_DIR" -B "$SRC_DIR/build-host" -G Ninja -DCMAKE_BUILD_TYPE=Release
   cmake --build "$SRC_DIR/build-host" --target xenia-shader-cc -j"$JOBS"

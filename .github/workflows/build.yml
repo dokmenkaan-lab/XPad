@@ -14,7 +14,7 @@ on:
       runner:
         description: 'GitHub runner label'
         required: false
-        default: 'macos-26'
+        default: 'macos-15-intel'
   push:
     tags:
       - 'v*'
@@ -31,7 +31,7 @@ env:
 jobs:
   build-xpad:
     name: Build & package XPad.ipa
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 360
     steps:
       - name: Select newest Xcode
@@ -69,14 +69,30 @@ jobs:
             host-tool
             .ccache
             .slang-cache
-          key: x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-${{ github.run_id }}
+          key: x360-core-${{ runner.arch }}-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-${{ github.run_id }}
           restore-keys: |
-            x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-
-            x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-
+            x360-core-${{ runner.arch }}-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-
+            x360-core-${{ runner.arch }}-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-
 
       - name: Install build tools (cmake, ninja, ccache, xcodegen, ldid)
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install cmake ninja ccache xcodegen ldid
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            rm -rf /tmp/xcodegen-dist && mkdir -p /tmp/xcodegen-dist
+            unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-dist
+            sudo mkdir -p /usr/local/bin /usr/local/share
+            sudo /tmp/xcodegen-dist/xcodegen/install.sh /usr/local
+          fi
+          MISSING=()
+          for tool in cmake ninja ccache ldid; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              MISSING+=("$tool")
+            fi
+          done
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 brew install "${MISSING[@]}"
+          fi
+          cmake --version && ninja --version && ccache --version && xcodegen --version && which ldid
 
       - name: Build Xbox 360 core (libxpad-xenia-core.dylib)
         if: inputs.skip_xenia_build != 'true'
@@ -99,7 +115,7 @@ jobs:
             host-tool
             .ccache
             .slang-cache
-          key: x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-${{ github.run_id }}
+          key: x360-core-${{ runner.arch }}-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}-${{ github.run_id }}
 
       - name: Fetch and patch StikJIT 2.0.1
         run: |
