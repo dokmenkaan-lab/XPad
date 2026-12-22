@@ -116,17 +116,28 @@
           </select>
         </label>
 
+        <label class="control-group">
+          <span>Sort By</span>
+          <select id="sort-select">
+            <option value="recommended" selected>Recommended</option>
+            <option value="fps">Best FPS on My iPad</option>
+            <option value="title">A–Z</option>
+            <option value="size">Smallest Size</option>
+          </select>
+        </label>
+
         <label class="control-group control-search">
           <span>Search Games</span>
-          <input id="game-search" type="search" placeholder="Halo, Forza, Ninja Gaiden, Homebrew…" />
+          <input id="game-search" type="search" placeholder="Halo, Forza, KOTOR, Skyrim, XBLA…" />
         </label>
       </div>
 
       <div class="filter-row">
         <div class="chip-group" role="tablist" aria-label="Console generation filter">
-          <button type="button" class="chip active" data-gen="all">All (<span id="count-all">14</span>)</button>
+          <button type="button" class="chip active" data-gen="all">All (<span id="count-all">48</span>)</button>
           <button type="button" class="chip" data-gen="og">Original Xbox</button>
           <button type="button" class="chip" data-gen="x360">Xbox 360</button>
+          <button type="button" class="chip" data-gen="xbla">XBLA (Arcade)</button>
           <button type="button" class="chip" data-gen="homebrew">Free Homebrew</button>
         </div>
         <div id="active-profile-banner" class="profile-banner"></div>
