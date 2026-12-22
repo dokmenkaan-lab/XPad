@@ -11,6 +11,10 @@ struct XboxDashboardView: View {
     @State private var showJITSheet = false
     @State private var showSystemSheet = false
     @State private var showSettingsSheet = false
+    @State private var showCatalogSheet = false
+    @State private var catalogInitialTab: CatalogAndPacksSheet.ActiveTab = .packs
+    @State private var catalogInitialPack: XPadGamePack?
+    @State private var inspectingGame: XPadGame?
     @State private var showGameImporter = false
     @State private var showGuideDrawer = false
     @State private var activeBladeIndex = 0
@@ -84,6 +88,14 @@ struct XboxDashboardView: View {
             ConsoleSettingsSheet()
                 .environmentObject(store)
                 .environmentObject(controllerHub)
+        }
+        .sheet(isPresented: $showCatalogSheet) {
+            CatalogAndPacksSheet(initialTab: catalogInitialTab, initialPack: catalogInitialPack)
+                .environmentObject(store)
+        }
+        .sheet(item: $inspectingGame) { game in
+            GameOverrideInspectorSheet(game: game, settings: store.settings)
+                .environmentObject(store)
         }
         .fileImporter(
             isPresented: $showGameImporter,
@@ -281,12 +293,14 @@ struct XboxDashboardView: View {
                         }
 
                         heroActionCard(
-                            title: "Xbox 360 Core",
-                            subtitle: xeniaRunner.isCoreEmbedded ? "ARM64 JIT · MetalFX Ready" : "Core Built in CI",
-                            icon: "circle.hexagongrid.fill",
+                            title: "60 Games & Packs",
+                            subtitle: "Auto Specs · \(store.currentHardwareTier.shortName)",
+                            icon: "sparkles.rectangle.stack.fill",
                             accent: XPadPalette.bladeCobalt
                         ) {
-                            store.selectedFilter = .xbox360
+                            catalogInitialTab = .packs
+                            catalogInitialPack = nil
+                            showCatalogSheet = true
                         }
 
                         heroActionCard(
@@ -296,6 +310,37 @@ struct XboxDashboardView: View {
                             accent: XPadPalette.bladeAmber
                         ) {
                             showSystemSheet = true
+                        }
+                    }
+
+                    // Recommended Packs Carousel (tailored to detected iPad & Xbox generation)
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Image(systemName: "sparkles")
+                                .foregroundColor(XPadPalette.xboxGlow)
+                            Text("Recommended Packs for \(store.currentHardwareTier.shortName)")
+                                .font(.headline.weight(.bold))
+                                .foregroundColor(.white)
+                            Spacer()
+                            Button {
+                                catalogInitialTab = .games
+                                catalogInitialPack = nil
+                                showCatalogSheet = true
+                            } label: {
+                                Text("Browse All \(XPadCatalog.allGames.count) Games →")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundColor(XPadPalette.xboxGlow)
+                            }
+                        }
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 14) {
+                                ForEach(XPadCatalog.recommendedPacks.sorted {
+                                    $0.isTopPick(for: store.currentHardwareTier) && !$1.isTopPick(for: store.currentHardwareTier)
+                                }) { pack in
+                                    recommendedPackPill(pack)
+                                }
+                            }
                         }
                     }
 
@@ -464,6 +509,18 @@ struct XboxDashboardView: View {
                             .padding(.vertical, 10)
                             .background(Capsule().fill(Color.black.opacity(0.35)))
                     }
+                    Button(action: {
+                        catalogInitialTab = .packs
+                        catalogInitialPack = nil
+                        showCatalogSheet = true
+                    }) {
+                        Label("60 Games & Packs", systemImage: "sparkles.rectangle.stack.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(Capsule().fill(Color.black.opacity(0.35)))
+                    }
                 }
                 if store.games.isEmpty {
                     emptyLibraryCard
@@ -558,6 +615,11 @@ struct XboxDashboardView: View {
                     orbMenuButton("ADD DISC IMAGE", icon: "plus.circle.fill") {
                         showGameImporter = true
                     }
+                    orbMenuButton("GAMES & PACKS", icon: "sparkles.rectangle.stack.fill") {
+                        catalogInitialTab = .packs
+                        catalogInitialPack = nil
+                        showCatalogSheet = true
+                    }
                 }
 
                 // Glowing 2001 Jewel Orb centerpiece
@@ -647,6 +709,12 @@ struct XboxDashboardView: View {
                 Divider().overlay(Color.white.opacity(0.14))
 
                 guideRow("Import Game", icon: "plus.circle.fill") { showGuideDrawer = false; showGameImporter = true }
+                guideRow("60 Games & Recommended Packs", icon: "sparkles.rectangle.stack.fill") {
+                    showGuideDrawer = false
+                    catalogInitialTab = .packs
+                    catalogInitialPack = nil
+                    showCatalogSheet = true
+                }
                 guideRow("JIT Center (\(jitManager.state.badgeTitle))", icon: "bolt.shield.fill") { showGuideDrawer = false; showJITSheet = true }
                 guideRow("BIOS & System Files", icon: "internaldrive.fill") { showGuideDrawer = false; showSystemSheet = true }
                 guideRow("Console Settings", icon: "slider.horizontal.3") { showGuideDrawer = false; showSettingsSheet = true }
@@ -710,6 +778,52 @@ struct XboxDashboardView: View {
     }
 
     // MARK: - Subviews
+
+    private func recommendedPackPill(_ pack: XPadGamePack) -> some View {
+        let isTop = pack.isTopPick(for: store.currentHardwareTier)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: pack.iconName)
+                    .font(.subheadline.bold())
+                    .foregroundColor(isTop ? XPadPalette.xboxGlow : XPadPalette.bladeCobalt)
+                Text(pack.title)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+            }
+            Text("\(pack.games.count) games · \(pack.presetSummary)")
+                .font(.caption2)
+                .foregroundColor(.white.opacity(0.72))
+                .lineLimit(1)
+            HStack(spacing: 8) {
+                Button {
+                    catalogInitialTab = .packs
+                    catalogInitialPack = pack
+                    showCatalogSheet = true
+                } label: {
+                    Text("View Pack")
+                        .font(.caption2.weight(.bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                }
+                Button {
+                    store.applyPackPreset(pack)
+                } label: {
+                    Label("Apply Specs", systemImage: "sparkles")
+                        .font(.caption2.weight(.bold))
+                        .foregroundColor(.black)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(XPadPalette.xboxGlow))
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 285, alignment: .leading)
+        .xpadGlassCard(border: isTop ? XPadPalette.xboxNeon.opacity(0.55) : .white.opacity(0.12), radius: 14)
+    }
 
     private func heroActionCard(title: String, subtitle: String, icon: String, accent: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -796,15 +910,25 @@ struct XboxDashboardView: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button(role: .destructive) {
-                store.removeGame(game, deleteFile: true)
+            Button {
+                inspectingGame = game
             } label: {
-                Label("Remove & Delete File", systemImage: "trash")
+                Label("Game Specs & Auto-Tune", systemImage: "slider.horizontal.3")
+            }
+            Button {
+                store.autoTuneGame(game)
+            } label: {
+                Label("Auto-Tune for \(store.currentHardwareTier.shortName)", systemImage: "sparkles")
             }
             Button {
                 store.toggleFavorite(game)
             } label: {
                 Label(game.favorite ? "Unfavorite" : "Favorite", systemImage: "star")
+            }
+            Button(role: .destructive) {
+                store.removeGame(game, deleteFile: true)
+            } label: {
+                Label("Remove & Delete File", systemImage: "trash")
             }
         }
     }

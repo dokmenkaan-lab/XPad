@@ -288,22 +288,140 @@ final class XPadStore: ObservableObject {
             .replacingOccurrences(of: "_", with: " ")
             .replacingOccurrences(of: ".", with: " ")
 
+        let tier = XPadHardwarePresetTier.from(profile: profile)
+        var initialOverride = XPadGameOverride()
+        var matchedNote = ""
+        if let matched = XPadCatalog.matchGame(forTitle: cleanTitle, generation: detectedGen) {
+            let tuned = matched.tunedSpec(for: tier, hasHighMemoryEntitlement: profile.hasIncreasedMemoryLimit)
+            initialOverride = tuned.toGameOverride()
+            matchedNote = " · Auto-Tuned (\(tuned.expectedFPS) FPS)"
+        }
+
         let game = XPadGame(
             title: cleanTitle,
             generation: detectedGen,
             filePath: dest.path,
-            fileSizeBytes: size
+            fileSizeBytes: size,
+            override: initialOverride
         )
         games.removeAll { $0.filePath == dest.path }
         games.insert(game, at: 0)
         saveLibrary()
-        showToast("Added \(cleanTitle) (\(detectedGen.shortLabel))")
+        showToast("Added \(cleanTitle) (\(detectedGen.shortLabel))\(matchedNote)")
+    }
+
+    var currentHardwareTier: XPadHardwarePresetTier {
+        XPadHardwarePresetTier.from(profile: profile)
+    }
+
+    func updateOverride(_ override: XPadGameOverride, for game: XPadGame) {
+        guard let idx = games.firstIndex(where: { $0.id == game.id }) else { return }
+        games[idx].override = override
+        saveLibrary()
+        showToast("Updated specs for \(game.title)")
+    }
+
+    func autoTuneGame(_ game: XPadGame) {
+        let tier = currentHardwareTier
+        if let matched = XPadCatalog.matchGame(forTitle: game.title, generation: game.generation) {
+            let tuned = matched.tunedSpec(for: tier, hasHighMemoryEntitlement: profile.hasIncreasedMemoryLimit)
+            updateOverride(tuned.toGameOverride(), for: game)
+            showToast("Auto-tuned \(game.title): \(tuned.summaryLine)")
+        } else {
+            let fallback: XPadGameOverride
+            if game.generation == .originalXbox {
+                fallback = XPadGameOverride(
+                    resolutionScale: Double(profile.ogRecommendedScale),
+                    metalFX: nil,
+                    vsync: true,
+                    readbackResolve: nil,
+                    memoryMB: profile.ogRecommendedMemoryMB,
+                    forceInterpreter: false
+                )
+            } else {
+                fallback = XPadGameOverride(
+                    resolutionScale: profile.x360RecommendedScale,
+                    metalFX: profile.x360RecommendedMetalFX,
+                    vsync: true,
+                    readbackResolve: profile.x360ReadbackResolveRecommended,
+                    memoryMB: nil,
+                    forceInterpreter: false
+                )
+            }
+            updateOverride(fallback, for: game)
+            showToast("Applied \(profile.displayName) defaults to \(game.title)")
+        }
+    }
+
+    func applyCatalogGameSpecs(_ catalogGame: XPadCatalogGame, tier: XPadHardwarePresetTier? = nil) {
+        let targetTier = tier ?? currentHardwareTier
+        let tuned = catalogGame.tunedSpec(for: targetTier, hasHighMemoryEntitlement: profile.hasIncreasedMemoryLimit)
+        if tuned.isOriginalXbox {
+            settings.ogSurfaceScale = tuned.ogScale
+            settings.ogMemoryMB = tuned.ogRAM
+            settings.ogVSync = true
+            settings.ogShaderCache = true
+        } else {
+            settings.x360ResolutionScale = tuned.x360Scale
+            settings.x360MetalFX = tuned.metalFX
+            settings.x360JITCacheMB = tuned.jitCacheMB
+            settings.x360ReadbackResolve = tuned.readbackResolve
+            settings.x360TargetFPS = tuned.targetFPS
+            settings.x360VSync = true
+        }
+        saveSettings()
+
+        // Also update any matching imported game in library
+        if let idx = games.firstIndex(where: {
+            XPadCatalog.matchGame(forTitle: $0.title, generation: $0.generation)?.id == catalogGame.id
+        }) {
+            games[idx].override = tuned.toGameOverride()
+            saveLibrary()
+        }
+        showToast("Applied \(catalogGame.title) specs (\(tuned.summaryLine))")
+    }
+
+    func applyPackPreset(_ pack: XPadGamePack, tier: XPadHardwarePresetTier? = nil) {
+        let targetTier = tier ?? currentHardwareTier
+        let hasEnt = profile.hasIncreasedMemoryLimit
+        let maxWeight = pack.games.map(\.weight).max() ?? 1
+
+        settings.ogSurfaceScale = (maxWeight >= 3 && targetTier == .a16_6GB) ? 1 : targetTier.ogScale
+        settings.ogMemoryMB = (hasEnt && targetTier.ramGB >= 8) ? 128 : targetTier.ogRAM
+        settings.ogVSync = true
+        settings.ogShaderCache = true
+
+        settings.x360ResolutionScale = (maxWeight >= 3 && targetTier.ramGB < 16) ? min(targetTier.x360Scale, 1.0) : targetTier.x360Scale
+        settings.x360MetalFX = (maxWeight >= 3 && targetTier == .a16_6GB) ? .balanced : targetTier.metalFX
+        settings.x360JITCacheMB = hasEnt ? targetTier.jitPaidMB : targetTier.jitFreeMB
+        settings.x360ReadbackResolve = hasEnt ? targetTier.readbackDefault : (targetTier.readbackDefault && maxWeight <= 2)
+        settings.x360TargetFPS = targetTier.targetFPS
+        settings.x360VSync = true
+        saveSettings()
+
+        // Tune any already-imported games belonging to this pack
+        var tunedCount = 0
+        let packIDs = Set(pack.gameIDs)
+        for idx in games.indices {
+            if let matched = XPadCatalog.matchGame(forTitle: games[idx].title, generation: games[idx].generation),
+               packIDs.contains(matched.id) {
+                let spec = matched.tunedSpec(for: targetTier, hasHighMemoryEntitlement: hasEnt)
+                games[idx].override = spec.toGameOverride()
+                tunedCount += 1
+            }
+        }
+        if tunedCount > 0 {
+            saveLibrary()
+        }
+        let extra = tunedCount > 0 ? " & tuned \(tunedCount) library titles" : ""
+        showToast("Applied \(pack.title) preset for \(targetTier.shortName)\(extra)")
     }
 
     func rescanFolders() {
         let fm = FileManager.default
         let exts: Set<String> = ["iso", "xiso", "xex", "xbla"]
         var discovered: [XPadGame] = games.filter { fm.fileExists(atPath: $0.filePath) }
+        let tier = currentHardwareTier
 
         for (dir, gen) in [(ogROMsURL, XPadConsoleGeneration.originalXbox), (x360ROMsURL, XPadConsoleGeneration.xbox360)] {
             let items = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey])) ?? []
@@ -311,7 +429,10 @@ final class XPadStore: ObservableObject {
                 if discovered.contains(where: { $0.filePath == url.path }) { continue }
                 let size = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
                 let title = url.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "_", with: " ")
-                discovered.append(XPadGame(title: title, generation: gen, filePath: url.path, fileSizeBytes: size))
+                let override = XPadCatalog.matchGame(forTitle: title, generation: gen)?
+                    .tunedSpec(for: tier, hasHighMemoryEntitlement: profile.hasIncreasedMemoryLimit)
+                    .toGameOverride() ?? XPadGameOverride()
+                discovered.append(XPadGame(title: title, generation: gen, filePath: url.path, fileSizeBytes: size, override: override))
             }
         }
         games = discovered

@@ -23,15 +23,18 @@
 #include "xenia/cpu/backend/jit_memory_ios.h"
 #include "xenia/emulator.h"
 #include "xenia/gpu/gpu_flags.h"
+#include "xenia/gpu/graphics_system.h"
 #include "xenia/gpu/metal/metal_graphics_system.h"
 #include "xenia/hid/input.h"
 #include "xenia/hid/input_driver.h"
 #include "xenia/hid/nop/nop_hid.h"
 #include "xenia/hid/sdl/sdl_hid.h"
 #include "xenia/ui/ios/game/surface_ios.h"
+#include "xenia/ui/presenter.h"
 #include "xenia/ui/surface.h"
 #include "xenia/ui/window.h"
 #include "xenia/ui/windowed_app_context.h"
+#include "xenia/xbox.h"
 
 DECLARE_string(gpu);
 DECLARE_string(apu);
@@ -39,6 +42,9 @@ DECLARE_string(cpu);
 DECLARE_bool(metal_presenter_use_metalfx);
 
 namespace {
+
+using xe::X_RESULT;
+using xe::X_STATUS;
 
 std::mutex g_bridge_mutex;
 std::mutex g_touch_mutex;
@@ -56,7 +62,7 @@ xpad_xenia_config_t g_active_config{};
 std::string g_storage_root;
 std::string g_content_root;
 std::string g_cache_root;
-UIView* __weak g_host_view = nil;
+UIView* g_host_view = nil;
 
 void SetStatus(const std::string& msg) {
   std::lock_guard<std::mutex> lock(g_bridge_mutex);
@@ -81,20 +87,59 @@ class XPadXeniaWindow final : public xe::ui::Window {
   XPadXeniaWindow(xe::ui::WindowedAppContext& ctx, UIView* view)
       : xe::ui::Window(ctx, "XPad Xbox 360", 1280, 720), view_(view) {}
 
-  void SetView(UIView* view) { view_ = view; }
+  ~XPadXeniaWindow() override {
+    active_surface_ = nullptr;
+    EnterDestructor();
+  }
+
+  void SetView(UIView* view) {
+    view_ = view;
+    if (!view_) {
+      active_surface_ = nullptr;
+    }
+  }
+
   void NotifyResize(uint32_t width, uint32_t height, double scale) {
     last_width_ = width;
     last_height_ = height;
     last_scale_ = scale > 0.0 ? scale : 1.0;
-    if (auto* surf = dynamic_cast<xe::ui::iOSUIViewSurface*>(surface())) {
-      surf->ConfigureMetalLayer(width, height, last_scale_);
+    if (HasSurface() && active_surface_) {
+      active_surface_->ConfigureMetalLayer(width, height, last_scale_);
     }
-    xe::ui::WindowDestructionReceiver destruction_receiver(this);
+    WindowDestructionReceiver destruction_receiver(this);
     OnActualSizeUpdate(width, height, destruction_receiver);
   }
 
+  void TriggerPaint() {
+    OnPaint();
+  }
+
  protected:
-  bool OpenImpl() override { return view_ != nil; }
+  bool OpenImpl() override {
+    if (!view_) {
+      return false;
+    }
+    CGRect bounds = view_.bounds;
+    CGFloat scale = view_.contentScaleFactor > 0.0 ? view_.contentScaleFactor : 1.0;
+    if (!CGRectIsEmpty(bounds)) {
+      last_width_ = std::max<uint32_t>(1, static_cast<uint32_t>(bounds.size.width * scale));
+      last_height_ = std::max<uint32_t>(1, static_cast<uint32_t>(bounds.size.height * scale));
+      last_scale_ = static_cast<double>(scale);
+    }
+    {
+      WindowDestructionReceiver destruction_receiver(this);
+      OnActualSizeUpdate(last_width_, last_height_, destruction_receiver);
+      if (destruction_receiver.IsWindowDestroyed()) {
+        return true;
+      }
+    }
+    {
+      WindowDestructionReceiver destruction_receiver(this);
+      OnFocusUpdate(true, destruction_receiver);
+    }
+    return true;
+  }
+
   void RequestCloseImpl() override {}
   uint32_t GetLatestDpiImpl() const override {
     return static_cast<uint32_t>(std::max(1.0, last_scale_) * 96.0);
@@ -106,19 +151,22 @@ class XPadXeniaWindow final : public xe::ui::Window {
   std::unique_ptr<xe::ui::Surface> CreateSurfaceImpl(
       xe::ui::Surface::TypeFlags) override {
     if (!view_) {
+      active_surface_ = nullptr;
       return nullptr;
     }
     auto surf = std::make_unique<xe::ui::iOSUIViewSurface>(view_);
     if (last_width_ > 0 && last_height_ > 0) {
       surf->ConfigureMetalLayer(last_width_, last_height_, last_scale_);
     }
+    active_surface_ = surf.get();
     return surf;
   }
 
-  void RequestPaintImpl() override {}
+  void RequestPaintImpl() override;
 
  private:
-  UIView* __weak view_ = nil;
+  UIView* view_ = nil;
+  xe::ui::iOSUIViewSurface* active_surface_ = nullptr;
   uint32_t last_width_ = 1280;
   uint32_t last_height_ = 720;
   double last_scale_ = 1.0;
@@ -197,16 +245,25 @@ std::unique_ptr<XPadXeniaWindow> g_window;
 std::unique_ptr<xe::Emulator> g_emulator;
 std::thread g_emulator_thread;
 
+void XPadXeniaWindow::RequestPaintImpl() {
+  XPadXeniaWindow* expected = this;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (g_window.get() == expected) {
+      expected->TriggerPaint();
+    }
+  });
+}
+
 std::unique_ptr<xe::apu::AudioSystem> CreateAudioSystem(
     xe::cpu::Processor* processor) {
   if (g_active_config.mute_audio) {
-    return xe::apu::nop::Create(processor);
+    return std::make_unique<xe::apu::nop::NopAudioSystem>(processor);
   }
   if (g_active_config.prefer_phase_audio &&
       xe::apu::phase::PHASEAudioSystem::IsAvailable()) {
-    return xe::apu::phase::PHASEAudioSystem::Create(processor);
+    return std::make_unique<xe::apu::phase::PHASEAudioSystem>(processor);
   }
-  return xe::apu::sdl::Create(processor);
+  return std::make_unique<xe::apu::sdl::SDLAudioSystem>(processor);
 }
 
 std::unique_ptr<xe::gpu::GraphicsSystem> CreateGraphicsSystem() {
@@ -216,10 +273,16 @@ std::unique_ptr<xe::gpu::GraphicsSystem> CreateGraphicsSystem() {
 std::vector<std::unique_ptr<xe::hid::InputDriver>> CreateInputDrivers(
     xe::ui::Window* window) {
   std::vector<std::unique_ptr<xe::hid::InputDriver>> drivers;
-  drivers.push_back(std::make_unique<XPadTouchInputDriver>(window, 0));
+  auto touch_driver = std::make_unique<XPadTouchInputDriver>(window, 0);
+  if (XSUCCEEDED(touch_driver->Setup())) {
+    drivers.push_back(std::move(touch_driver));
+  }
   auto sdl = xe::hid::sdl::Create(window, 1);
-  if (sdl) {
+  if (sdl && XSUCCEEDED(sdl->Setup())) {
     drivers.push_back(std::move(sdl));
+  }
+  if (drivers.empty()) {
+    drivers.push_back(xe::hid::nop::Create(window, 0));
   }
   return drivers;
 }
@@ -256,7 +319,11 @@ bool xpad_xenia_attach_view(void* ui_view_ptr) {
   if (!ui_view_ptr) {
     return false;
   }
+#if __has_feature(objc_arc)
   UIView* view = (__bridge UIView*)ui_view_ptr;
+#else
+  UIView* view = static_cast<UIView*>(ui_view_ptr);
+#endif
   g_host_view = view;
   if (!g_app_context) {
     g_app_context = std::make_unique<XPadAppContext>();
@@ -318,6 +385,26 @@ bool xpad_xenia_launch(const char* title_path) {
       }
 
       g_emulator->MountStandardDrives();
+
+      X_STATUS sub_status = g_emulator->SetupSubsystems();
+      if (XFAILED(sub_status)) {
+        SetStatus("Xbox 360 Subsystems failed");
+        g_running.store(false, std::memory_order_release);
+        return;
+      }
+
+      g_emulator->MountStandardDrives();
+
+      auto* graphics_system = g_emulator->graphics_system();
+      auto* presenter = graphics_system ? graphics_system->presenter() : nullptr;
+      if (presenter && g_app_context) {
+        g_app_context->CallInUIThreadSynchronous([presenter]() {
+          if (g_window) {
+            g_window->SetPresenter(presenter);
+          }
+        });
+      }
+
       SetStatus("Launching Xbox 360 title...");
       X_STATUS launch_status = g_emulator->LaunchPath(std::filesystem::path(path_str));
       if (XFAILED(launch_status)) {
@@ -360,8 +447,14 @@ void xpad_xenia_pause(bool paused) {
 }
 
 void xpad_xenia_stop(void) {
+  if (g_window) {
+    g_window->SetPresenter(nullptr);
+    g_window->SetView(nil);
+  }
+  g_host_view = nil;
   if (g_emulator) {
     g_emulator->TerminateTitle();
+    g_emulator->Shutdown();
   }
   g_running.store(false, std::memory_order_release);
   g_paused.store(false, std::memory_order_release);

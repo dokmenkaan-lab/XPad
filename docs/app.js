@@ -30,8 +30,14 @@
     { slug: "crimson-skies", title: "Crimson Skies: High Road to Revenge", gen: "og", genre: "Flight Combat", storageGB: 3.6, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Vulkan/MoltenVK renderer avoids old OpenGL HUD glitches.", fpsByTier: { "a16-6": "38–52", "m13-8": "55–60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
     { slug: "ssx-3", title: "SSX 3", gen: "og", genre: "Sports", storageGB: 2.7, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Runs comfortably at 2x on M1–M5.", fpsByTier: { "a16-6": "42–56", "m13-8": "58–60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
     { slug: "conker-live-reloaded", title: "Conker: Live & Reloaded", gen: "og", genre: "Platformer", storageGB: 4.9, minSpec: "M1, 8 GB", recSpec: "M3+, 8–16 GB", notes: "Dense fur shaders run much steadier on M-series than A16.", fpsByTier: { "a16-6": "22–34", "m13-8": "42–56", "m45-8": "55–60", "m15-16": "60" }, weight: 3 },
+    { slug: "jade-empire", title: "Jade Empire", gen: "og", genre: "Action RPG", storageGB: 5.4, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Classic BioWare martial-arts RPG; smooth frame pacing on A16 and M-series.", fpsByTier: { "a16-6": "44–58", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
+    { slug: "morrowind", title: "The Elder Scrolls III: Morrowind", gen: "og", genre: "RPG", storageGB: 1.8, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Compact 1.8 GB image; 128 MB RAM mode cuts loading times dramatically.", fpsByTier: { "a16-6": "48–60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
+    { slug: "outrun-2", title: "OutRun 2", gen: "og", genre: "Racing", storageGB: 2.3, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Arcade 60 FPS classic; gorgeous at 2x–3x over MoltenVK.", fpsByTier: { "a16-6": "45–60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
+    { slug: "battlefront-2-og", title: "Star Wars: Battlefront II", gen: "og", genre: "Shooter", storageGB: 3.5, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Instant Action battles run smoothly at 1x on A16 and 2x+ on M-series.", fpsByTier: { "a16-6": "42–58", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
+    { slug: "nfs-underground-2", title: "Need for Speed: Underground 2", gen: "og", genre: "Racing", storageGB: 3.1, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Keep shader cache enabled for stutter-free neon street races.", fpsByTier: { "a16-6": "34–48", "m13-8": "52–60", "m45-8": "60", "m15-16": "60" }, weight: 2 },
+    { slug: "oddworld-strangers-wrath", title: "Oddworld: Stranger's Wrath", gen: "og", genre: "Action", storageGB: 2.9, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Hybrid FPS/platformer that scales cleanly to 2x on M-series iPads.", fpsByTier: { "a16-6": "36–50", "m13-8": "55–60", "m45-8": "60", "m15-16": "60" }, weight: 2 },
 
-    // Xbox 360 (22)
+    // Xbox 360 (24)
     { slug: "halo-3", title: "Halo 3", gen: "x360", genre: "FPS", storageGB: 6.4, minSpec: "M1, 8 GB", recSpec: "M4/M5, 16 GB", notes: "Turn on MetalFX and keep JIT cache clamped on free Apple IDs.", fpsByTier: { "a16-6": "15–24", "m13-8": "28–40", "m45-8": "40–55", "m15-16": "55–60" }, weight: 3 },
     { slug: "halo-reach", title: "Halo: Reach", gen: "x360", genre: "FPS", storageGB: 6.6, minSpec: "M2, 8 GB", recSpec: "M4/M5, 16 GB", notes: "Large outdoor battles are heavy on PowerPC JIT.", fpsByTier: { "a16-6": "12–20", "m13-8": "24–35", "m45-8": "36–50", "m15-16": "48–60" }, weight: 3 },
     { slug: "halo-3-odst", title: "Halo 3: ODST", gen: "x360", genre: "FPS", storageGB: 5.9, minSpec: "M1, 8 GB", recSpec: "M3+, 16 GB", notes: "Use MetalFX Quality on M-series iPads.", fpsByTier: { "a16-6": "16–24", "m13-8": "28–42", "m45-8": "42–56", "m15-16": "55–60" }, weight: 3 },
@@ -54,22 +60,40 @@
     { slug: "portal-2", title: "Portal 2", gen: "x360", genre: "Puzzle FPS", storageGB: 5.2, minSpec: "M1, 8 GB", recSpec: "M2+, 8–16 GB", notes: "Smooth Source Engine physics on Apple Silicon.", fpsByTier: { "a16-6": "24–36", "m13-8": "42–56", "m45-8": "55–60", "m15-16": "60" }, weight: 2 },
     { slug: "rayman-legends", title: "Rayman Legends", gen: "x360", genre: "Platformer", storageGB: 6.0, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Light 2D rendering runs well even on 6 GB iPad A16.", fpsByTier: { "a16-6": "38–54", "m13-8": "58–60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
     { slug: "dark-souls-x360", title: "Dark Souls", gen: "x360", genre: "Action RPG", storageGB: 3.8, minSpec: "M1, 8 GB", recSpec: "M3+, 16 GB", notes: "Compact 3.8 GB dump; Bluetooth controller strongly recommended.", fpsByTier: { "a16-6": "18–26", "m13-8": "28–38", "m45-8": "40–55", "m15-16": "55–60" }, weight: 2 },
+    { slug: "bioshock-x360", title: "BioShock", gen: "x360", genre: "FPS RPG", storageGB: 5.7, minSpec: "M1, 8 GB", recSpec: "M2+, 8–16 GB", notes: "Unreal Engine 2.5/3 hybrid runs steadily at 1.25x–1.5x with MetalFX Quality.", fpsByTier: { "a16-6": "20–30", "m13-8": "38–52", "m45-8": "52–60", "m15-16": "60" }, weight: 2 },
+    { slug: "mass-effect-2", title: "Mass Effect 2", gen: "x360", genre: "Action RPG", storageGB: 7.0, minSpec: "M1, 8 GB", recSpec: "M3+, 16 GB", notes: "Tactical pause wheel pairs nicely with touch or controller play.", fpsByTier: { "a16-6": "18–26", "m13-8": "32–46", "m45-8": "46–60", "m15-16": "58–60" }, weight: 2 },
 
-    // XBLA (5)
+    // XBLA (8)
     { slug: "geometry-wars-2", title: "Geometry Wars: Retro Evolved 2", gen: "xbla", genre: "Twin-Stick", storageGB: 0.12, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Very light XBLA title; near locked 60 FPS on A16 and up.", fpsByTier: { "a16-6": "55–60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
     { slug: "castle-crashers", title: "Castle Crashers", gen: "xbla", genre: "Beat 'em Up", storageGB: 0.16, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Tiny 2D arcade download that runs cleanly everywhere.", fpsByTier: { "a16-6": "50–60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
     { slug: "trials-hd", title: "Trials HD", gen: "xbla", genre: "Racing", storageGB: 0.25, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Analog triggers on an Xbox controller help a lot for throttle control.", fpsByTier: { "a16-6": "45–60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
     { slug: "super-meat-boy", title: "Super Meat Boy", gen: "xbla", genre: "Platformer", storageGB: 0.14, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "140 MB footprint and locked 60 FPS from A16 to M5.", fpsByTier: { "a16-6": "55–60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
     { slug: "shadow-complex", title: "Shadow Complex", gen: "xbla", genre: "Metroidvania", storageGB: 0.85, minSpec: "A16, 6 GB", recSpec: "M1+, 8 GB", notes: "Use MetalFX Balanced on A16 for steady frame times.", fpsByTier: { "a16-6": "36–50", "m13-8": "55–60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
+    { slug: "braid-xbla", title: "Braid", gen: "xbla", genre: "Puzzle Platformer", storageGB: 0.15, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Tiny footprint, razor-sharp painted art, locked 60 FPS everywhere.", fpsByTier: { "a16-6": "60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
+    { slug: "limbo-xbla", title: "LIMBO", gen: "xbla", genre: "Puzzle Platformer", storageGB: 0.13, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Simple 2-button controls make it effortless on touch screen.", fpsByTier: { "a16-6": "60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
+    { slug: "bionic-commando-rearmed", title: "Bionic Commando Rearmed", gen: "xbla", genre: "Action", storageGB: 0.36, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Crisp 2.5D action at locked 60 FPS with tiny storage use.", fpsByTier: { "a16-6": "52–60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 1 },
 
-    // Free Open-Source Homebrew (3)
+    // Free Open-Source Homebrew (4)
     { slug: "nxdk-homebrew", title: "NXDK Open-Source Xbox Homebrew Suite", gen: "homebrew", genre: "SDK / Samples", storageGB: 0.05, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Open-source Original Xbox SDK and sample binaries for testing xemu + MoltenVK.", fpsByTier: { "a16-6": "60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 0, externalUrl: "https://github.com/XboxDev/nxdk", externalLabel: "Open on GitHub" },
     { slug: "xemu-test-suite", title: "xemu Open-Source Test & Benchmark Suite", gen: "homebrew", genre: "Benchmarks", storageGB: 0.08, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Rendering diagnostics and tests from the xemu project.", fpsByTier: { "a16-6": "60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 0, externalUrl: "https://github.com/xemu-project/xemu", externalLabel: "Open on GitHub" },
     { slug: "xenios-research-demos", title: "Xenia Open-Source Research Demos", gen: "homebrew", genre: "Research Tools", storageGB: 0.06, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "PowerPC JIT and Metal shader research tools from XeniOS.", fpsByTier: { "a16-6": "60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 0, externalUrl: "https://github.com/xenios-jp/XeniOS", externalLabel: "Open on GitHub" },
+    { slug: "nxdk-sdl-demos", title: "NXDK SDL2 Open-Source Mini-Games", gen: "homebrew", genre: "Homebrew Games", storageGB: 0.04, minSpec: "A16, 6 GB", recSpec: "Any iPad", notes: "Community SDL2 homebrew ports & sample games built with NXDK for Original Xbox.", fpsByTier: { "a16-6": "60", "m13-8": "60", "m45-8": "60", "m15-16": "60" }, weight: 0, externalUrl: "https://github.com/XboxDev/nxdk-rdt", externalLabel: "Open on GitHub" },
+  ];
+
+  const RECOMMENDED_PACKS = [
+    { id: "a16-smooth-60", title: "iPad (A16) 60 FPS Starter Pack", subtitle: "Best-running OG Xbox, XBLA & lightweight 360 hits tuned for 6 GB Jetsam headroom.", badge: "A16–M5 · 60 FPS", slugs: ["halo-ce", "fable-tlc", "star-wars-kotor", "morrowind", "minecraft-x360", "rayman-legends", "geometry-wars-2", "castle-crashers", "super-meat-boy"] },
+    { id: "og-classics", title: "Original Xbox Essentials Pack", subtitle: "Iconic 2001–2005 Xbox exclusives tuned for xemu + MoltenVK with shader cache.", badge: "OG Xbox", slugs: ["halo-ce", "halo-2", "jet-set-radio-future", "ninja-gaiden-black", "burnout-3-takedown", "star-wars-kotor", "fable-tlc", "outrun-2", "dead-or-alive-3"] },
+    { id: "x360-showcase", title: "Xbox 360 Showcase Pack", subtitle: "Flagship Xbox 360 campaigns balanced for ARM64 JIT + MetalFX Quality.", badge: "Xbox 360", slugs: ["halo-3", "gears-of-war", "portal-2", "left-4-dead-2", "cod-mw2", "fallout-new-vegas", "bioshock-x360", "mass-effect-2"] },
+    { id: "m-series-powerhouse", title: "M1–M5 Pro 120 Hz Power Pack", subtitle: "Heavyweight open-world & showcase titles pushed to 2x–3x on 8–16 GB M-series iPads.", badge: "M4–M5 / 16 GB", slugs: ["halo-reach", "forza-horizon", "forza-motorsport-4", "red-dead-redemption", "gears-of-war-3", "gta-iv", "skyrim-x360", "conker-live-reloaded"] },
+    { id: "xbla-arcade", title: "XBLA Arcade & Mini-Storage Pack", subtitle: "All 8 Xbox Live Arcade favorites under 2.2 GB total — locked 60 FPS everywhere.", badge: "XBLA · <2.2 GB", slugs: ["geometry-wars-2", "castle-crashers", "trials-hd", "super-meat-boy", "shadow-complex", "braid-xbla", "limbo-xbla", "bionic-commando-rearmed"] },
+    { id: "touch-rpg", title: "Touch-Friendly RPG & Adventure Pack", subtitle: "Turn-based & tactical pause games that play comfortably on iPad touch controls.", badge: "Touch Ready", slugs: ["star-wars-kotor", "star-wars-kotor-2", "morrowind", "jade-empire", "fable-tlc", "fallout-new-vegas", "mass-effect-2", "minecraft-x360"] },
+    { id: "racing-speed", title: "60 FPS Racing & Action Pack", subtitle: "High-speed arcade and sim racers across Original Xbox and Xbox 360.", badge: "Racing", slugs: ["burnout-3-takedown", "outrun-2", "nfs-underground-2", "forza-motorsport", "project-gotham-racing-2", "forza-horizon", "forza-motorsport-4", "trials-hd"] },
+    { id: "homebrew-starter", title: "Free Open-Source & Homebrew Pack", subtitle: "100% legal open-source SDK samples, NV2A benchmarks & XeniOS shader tests.", badge: "Open Source", slugs: ["nxdk-homebrew", "xemu-test-suite", "xenios-research-demos", "nxdk-sdl-demos"] },
   ];
 
   let latestReleaseUrl = DEFAULT_RELEASES_URL;
   let activeGen = "all";
+  let activePackId = null;
   let modalGame = null;
 
   const deviceSelect = document.getElementById("device-select");
@@ -77,6 +101,7 @@
   const sortSelect = document.getElementById("sort-select");
   const searchInput = document.getElementById("game-search");
   const tbody = document.getElementById("games-tbody");
+  const packsGrid = document.getElementById("packs-grid");
   const profileBanner = document.getElementById("active-profile-banner");
   const previewStatus = document.getElementById("preview-status");
   const modalBackdrop = document.getElementById("game-modal");
@@ -199,18 +224,80 @@
     return { cls: "sys-tag sys-homebrew", label: "Homebrew" };
   }
 
+  function renderPacks() {
+    if (!packsGrid) return;
+    const tierKey = deviceSelect.value;
+    const signing = signingSelect.value;
+    const profile = DEVICE_PROFILES[tierKey];
+    const gameBySlug = Object.fromEntries(GAMES.map((g) => [g.slug, g]));
+
+    packsGrid.innerHTML = "";
+    for (const pack of RECOMMENDED_PACKS) {
+      const packGames = pack.slugs.map((s) => gameBySlug[s]).filter(Boolean);
+      const totalGB = packGames.reduce((sum, g) => sum + g.storageGB, 0).toFixed(1);
+      const isSelected = activePackId === pack.id;
+
+      const card = document.createElement("div");
+      card.className = `pack-card${isSelected ? " pack-active" : ""}`;
+      card.innerHTML = `
+        <div class="pack-head">
+          <div class="pack-title">${escapeHtml(pack.title)}</div>
+          <span class="pack-badge">${escapeHtml(pack.badge)}</span>
+        </div>
+        <p class="pack-sub">${escapeHtml(pack.subtitle)}</p>
+        <div class="pack-meta">${packGames.length} games · ${totalGB} GB · ${escapeHtml(profile.short)}</div>
+        <div class="pack-actions">
+          <button type="button" class="row-btn row-btn-main" data-pack-filter>${isSelected ? "Show All" : "Filter Pack"}</button>
+          <button type="button" class="row-btn" data-pack-download>Pack Preset</button>
+        </div>
+      `;
+
+      card.querySelector("[data-pack-filter]").addEventListener("click", () => {
+        activePackId = isSelected ? null : pack.id;
+        renderPacks();
+        renderGames();
+        if (activePackId) {
+          document.getElementById("games-menu")?.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+
+      card.querySelector("[data-pack-download]").addEventListener("click", () => {
+        const bundle = {
+          pack: pack.title,
+          deviceProfile: profile.label,
+          signingMode: signing === "paid" ? "paid-high-memory" : "free-apple-id",
+          games: packGames.map((g) => {
+            const s = computeTunedSpecs(g, tierKey, signing);
+            return {
+              title: g.title,
+              system: g.gen,
+              expectedFPS: s.fps,
+              recommended: s.summary,
+            };
+          }),
+        };
+        triggerDownload(`xpad-pack-${pack.id}-${tierKey}.json`, JSON.stringify(bundle, null, 2), "application/json");
+      });
+
+      packsGrid.appendChild(card);
+    }
+  }
+
   function renderGames() {
     const tierKey = deviceSelect.value;
     const signing = signingSelect.value;
     const sortBy = sortSelect.value;
     const query = searchInput.value.trim().toLowerCase();
     const profile = DEVICE_PROFILES[tierKey];
+    const activePack = activePackId ? RECOMMENDED_PACKS.find((p) => p.id === activePackId) : null;
+    const activePackSet = activePack ? new Set(activePack.slugs) : null;
 
     if (previewStatus) {
       previewStatus.textContent = `TXM Ready · ${profile.short}`;
     }
 
     const filtered = GAMES.filter((g) => {
+      if (activePackSet && !activePackSet.has(g.slug)) return false;
       if (activeGen !== "all" && g.gen !== activeGen) return false;
       if (!query) return true;
       return (
@@ -229,7 +316,8 @@
       filtered.sort((a, b) => a.storageGB - b.storageGB);
     }
 
-    profileBanner.textContent = `${filtered.length} of ${GAMES.length} games · ${profile.short} (${signing === "paid" ? "paid ent." : `${profile.jitFree} MB JIT cap`})`;
+    const packNote = activePack ? ` · Pack: ${activePack.title}` : "";
+    profileBanner.textContent = `${filtered.length} of ${GAMES.length} games${packNote} · ${profile.short} (${signing === "paid" ? "paid ent." : `${profile.jitFree} MB JIT cap`})`;
 
     if (filtered.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6" class="empty-row">No matches for "${escapeHtml(query)}".</td></tr>`;
@@ -341,8 +429,14 @@
     });
   });
 
-  deviceSelect.addEventListener("change", renderGames);
-  signingSelect.addEventListener("change", renderGames);
+  deviceSelect.addEventListener("change", () => {
+    renderPacks();
+    renderGames();
+  });
+  signingSelect.addEventListener("change", () => {
+    renderPacks();
+    renderGames();
+  });
   sortSelect.addEventListener("change", renderGames);
   searchInput.addEventListener("input", renderGames);
 
@@ -360,6 +454,7 @@
   });
 
   document.getElementById("count-all").textContent = String(GAMES.length);
+  renderPacks();
   renderGames();
 
   (async function fetchLatestRelease() {

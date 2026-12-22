@@ -372,6 +372,63 @@ html[data-theme="orb"] .preview-orb { display: flex; align-items: center; justif
   font-size: 0.92rem;
 }
 
+/* Recommended Packs */
+.packs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 12px;
+}
+.pack-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pack-card.pack-active {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+}
+.pack-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pack-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+.pack-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(82, 176, 67, 0.18);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.pack-sub {
+  font-size: 0.81rem;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.4;
+}
+.pack-meta {
+  font-size: 0.75rem;
+  color: var(--subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.pack-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
 /* Toolbar */
 .toolbar {
   display: grid;

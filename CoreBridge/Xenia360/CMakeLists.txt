@@ -50,6 +50,7 @@ target_link_libraries(xpad-xenia-core PRIVATE
   capstone
   dxbc
   fmt
+  imgui
   libavcodec
   libavformat
   libavutil
