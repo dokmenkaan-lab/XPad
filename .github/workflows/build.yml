@@ -76,6 +76,10 @@ jobs:
 
       - name: Install build tools (cmake, ninja, ccache, xcodegen, ldid)
         run: |
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+
           if ! command -v xcodegen >/dev/null 2>&1; then
             curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
             rm -rf /tmp/xcodegen-dist && mkdir -p /tmp/xcodegen-dist
@@ -83,15 +87,27 @@ jobs:
             sudo mkdir -p /usr/local/bin /usr/local/share
             sudo /tmp/xcodegen-dist/xcodegen/install.sh /usr/local
           fi
-          MISSING=()
-          for tool in cmake ninja ccache ldid; do
-            if ! command -v "$tool" >/dev/null 2>&1; then
-              MISSING+=("$tool")
-            fi
-          done
-          if [ "${#MISSING[@]}" -gt 0 ]; then
-            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 brew install "${MISSING[@]}"
+
+          if ! command -v ldid >/dev/null 2>&1; then
+            ARCH="$(uname -m)"
+            curl -fsSL -o "$HOME/.local/bin/ldid" "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_${ARCH}"
+            chmod +x "$HOME/.local/bin/ldid"
           fi
+
+          if ! command -v ccache >/dev/null 2>&1; then
+            curl -fsSL -o /tmp/ccache.tar.gz https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz
+            rm -rf /tmp/ccache-dist && mkdir -p /tmp/ccache-dist
+            tar -xzf /tmp/ccache.tar.gz -C /tmp/ccache-dist --strip-components=1
+            install -m 755 /tmp/ccache-dist/ccache "$HOME/.local/bin/ccache"
+          fi
+
+          if ! command -v ninja >/dev/null 2>&1 || ! command -v cmake >/dev/null 2>&1; then
+            python3 -m venv "$HOME/build-venv"
+            "$HOME/build-venv/bin/pip" install --quiet ninja cmake
+            echo "$HOME/build-venv/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/build-venv/bin:$PATH"
+          fi
+
           cmake --version && ninja --version && ccache --version && xcodegen --version && which ldid
 
       - name: Build Xbox 360 core (libxpad-xenia-core.dylib)
