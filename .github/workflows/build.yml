@@ -14,7 +14,7 @@ on:
       runner:
         description: 'GitHub runner label'
         required: false
-        default: 'macos-15'
+        default: 'macos-26'
   push:
     tags:
       - 'v*'
@@ -31,7 +31,7 @@ env:
 jobs:
   build-xpad:
     name: Build & package XPad.ipa
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 360
     steps:
       - name: Select newest Xcode
