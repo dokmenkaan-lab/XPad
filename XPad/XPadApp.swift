@@ -7,6 +7,7 @@ struct XPadApp: App {
     @StateObject private var controllerHub = XPadControllerHub()
     @StateObject private var xemuRunner = XPadXemuRunner()
     @StateObject private var xeniaRunner = XPadXeniaRunner()
+    @StateObject private var cloudManager = XPadCloudRemoteManager()
 
     var body: some Scene {
         WindowGroup {
@@ -16,6 +17,7 @@ struct XPadApp: App {
                 .environmentObject(controllerHub)
                 .environmentObject(xemuRunner)
                 .environmentObject(xeniaRunner)
+                .environmentObject(cloudManager)
                 .preferredColorScheme(.dark)
                 .onOpenURL { url in
                     handleIncomingFile(url)
@@ -35,10 +37,18 @@ struct XPadApp: App {
             return
         }
         if ext == "iso" || ext == "xiso" || ext == "xex" || ext == "xbla" {
-            do {
-                try store.importGame(from: url)
-            } catch {
-                store.showToast("Game import failed: \(error.localizedDescription)")
+            Task { @MainActor in
+                do {
+                    let game = try await store.installGameAsync(from: url)
+                    if game.generation == .originalXbox && !store.systemStatus.originalXboxReady {
+                        store.showToast("ISO kuruldu! Oynamak için BIOS & System Files ekleyin.")
+                    } else {
+                        store.markGameLaunched(game)
+                        store.activeSession = .game(game)
+                    }
+                } catch {
+                    store.showToast("ISO kurulum hatası: \(error.localizedDescription)")
+                }
             }
         }
     }

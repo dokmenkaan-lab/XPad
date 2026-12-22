@@ -54,6 +54,8 @@ final class XPadStore: ObservableObject {
     @Published var activeSession: XPadActiveSession?
     @Published var selectedFilter: XPadConsoleGeneration?
     @Published var toastMessage: String?
+    @Published var isoInstallProgress: Double?
+    @Published var isoInstallingTitle: String?
 
     let rootURL: URL
     let ogDirURL: URL
@@ -261,27 +263,98 @@ final class XPadStore: ObservableObject {
         showToast("Imported \(dest.lastPathComponent)")
     }
 
-    func importGame(from sourceURL: URL, generation: XPadConsoleGeneration? = nil) throws {
+    @discardableResult
+    func importGame(from sourceURL: URL, generation: XPadConsoleGeneration? = nil) throws -> XPadGame {
         let accessed = sourceURL.startAccessingSecurityScopedResource()
         defer { if accessed { sourceURL.stopAccessingSecurityScopedResource() } }
 
-        let ext = sourceURL.pathExtension.lowercased()
-        let detectedGen: XPadConsoleGeneration = generation ?? {
-            if ext == "xiso" { return .originalXbox }
-            if ext == "xex" || ext == "xbla" { return .xbox360 }
-            let lower = sourceURL.lastPathComponent.lowercased()
-            if lower.contains("360") || lower.contains("x360") { return .xbox360 }
-            return .originalXbox
-        }()
-
+        let detectedGen = detectGeneration(for: sourceURL, override: generation)
         let targetDir = (detectedGen == .originalXbox) ? ogROMsURL : x360ROMsURL
         try FileManager.default.createDirectory(at: targetDir, withIntermediateDirectories: true)
         let dest = targetDir.appendingPathComponent(sourceURL.lastPathComponent)
-        if FileManager.default.fileExists(atPath: dest.path) {
-            try FileManager.default.removeItem(at: dest)
+        if sourceURL.standardizedFileURL != dest.standardizedFileURL {
+            if FileManager.default.fileExists(atPath: dest.path) {
+                try FileManager.default.removeItem(at: dest)
+            }
+            try FileManager.default.copyItem(at: sourceURL, to: dest)
         }
-        try FileManager.default.copyItem(at: sourceURL, to: dest)
+        return registerInstalledGame(at: dest, generation: detectedGen)
+    }
 
+    @discardableResult
+    func installGameAsync(from sourceURL: URL, generation: XPadConsoleGeneration? = nil) async throws -> XPadGame {
+        let detectedGen = detectGeneration(for: sourceURL, override: generation)
+        let targetDir = (detectedGen == .originalXbox) ? ogROMsURL : x360ROMsURL
+        let fileName = sourceURL.lastPathComponent
+        let cleanName = sourceURL.deletingPathExtension().lastPathComponent
+            .replacingOccurrences(of: "_", with: " ")
+            .replacingOccurrences(of: ".", with: " ")
+
+        isoInstallingTitle = cleanName
+        isoInstallProgress = 0.01
+        defer {
+            isoInstallProgress = nil
+            isoInstallingTitle = nil
+        }
+
+        let dest = targetDir.appendingPathComponent(fileName)
+        let alreadyInPlace = sourceURL.standardizedFileURL == dest.standardizedFileURL
+
+        if !alreadyInPlace {
+            try await Task.detached(priority: .userInitiated) { [weak self] in
+                let accessed = sourceURL.startAccessingSecurityScopedResource()
+                defer { if accessed { sourceURL.stopAccessingSecurityScopedResource() } }
+
+                let fm = FileManager.default
+                try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
+                if fm.fileExists(atPath: dest.path) {
+                    try fm.removeItem(at: dest)
+                }
+
+                let attrs = (try? fm.attributesOfItem(atPath: sourceURL.path)) ?? [:]
+                let totalBytes = max(1, (attrs[.size] as? Int64) ?? 1)
+
+                let reader = try FileHandle(forReadingFrom: sourceURL)
+                defer { try? reader.close() }
+                fm.createFile(atPath: dest.path, contents: nil)
+                let writer = try FileHandle(forWritingTo: dest)
+                defer { try? writer.close() }
+
+                let chunkSize = 4 * 1024 * 1024 // 4 MB chunks
+                var copied: Int64 = 0
+                var lastReported = -1.0
+
+                while true {
+                    let data = try reader.read(upToCount: chunkSize) ?? Data()
+                    if data.isEmpty { break }
+                    try writer.write(contentsOf: data)
+                    copied += Int64(data.count)
+                    let progress = min(0.99, Double(copied) / Double(totalBytes))
+                    if progress - lastReported >= 0.02 || progress >= 0.99 {
+                        lastReported = progress
+                        await MainActor.run {
+                            self?.isoInstallProgress = progress
+                        }
+                    }
+                }
+            }.value
+        }
+
+        isoInstallProgress = 1.0
+        return registerInstalledGame(at: dest, generation: detectedGen)
+    }
+
+    private func detectGeneration(for url: URL, override: XPadConsoleGeneration?) -> XPadConsoleGeneration {
+        if let override { return override }
+        let ext = url.pathExtension.lowercased()
+        if ext == "xiso" { return .originalXbox }
+        if ext == "xex" || ext == "xbla" { return .xbox360 }
+        let lower = url.lastPathComponent.lowercased()
+        if lower.contains("360") || lower.contains("x360") { return .xbox360 }
+        return .originalXbox
+    }
+
+    private func registerInstalledGame(at dest: URL, generation: XPadConsoleGeneration) -> XPadGame {
         let attrs = (try? FileManager.default.attributesOfItem(atPath: dest.path)) ?? [:]
         let size = (attrs[.size] as? Int64) ?? 0
         let cleanTitle = dest.deletingPathExtension().lastPathComponent
@@ -291,7 +364,7 @@ final class XPadStore: ObservableObject {
         let tier = XPadHardwarePresetTier.from(profile: profile)
         var initialOverride = XPadGameOverride()
         var matchedNote = ""
-        if let matched = XPadCatalog.matchGame(forTitle: cleanTitle, generation: detectedGen) {
+        if let matched = XPadCatalog.matchGame(forTitle: cleanTitle, generation: generation) {
             let tuned = matched.tunedSpec(for: tier, hasHighMemoryEntitlement: profile.hasIncreasedMemoryLimit)
             initialOverride = tuned.toGameOverride()
             matchedNote = " · Auto-Tuned (\(tuned.expectedFPS) FPS)"
@@ -299,7 +372,7 @@ final class XPadStore: ObservableObject {
 
         let game = XPadGame(
             title: cleanTitle,
-            generation: detectedGen,
+            generation: generation,
             filePath: dest.path,
             fileSizeBytes: size,
             override: initialOverride
@@ -307,7 +380,8 @@ final class XPadStore: ObservableObject {
         games.removeAll { $0.filePath == dest.path }
         games.insert(game, at: 0)
         saveLibrary()
-        showToast("Added \(cleanTitle) (\(detectedGen.shortLabel))\(matchedNote)")
+        showToast("Kuruldu: \(cleanTitle) (\(generation.shortLabel))\(matchedNote)")
+        return game
     }
 
     var currentHardwareTier: XPadHardwarePresetTier {

@@ -85,7 +85,16 @@
 		</dict>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>XPad connects to the local loopback pairing service to enable built-in JIT compilation for Original Xbox and Xbox 360 emulation.</string>
+	<string>XPad connects to your local Xbox console for Remote Play / LAN wake-on-packet and to the local loopback pairing service for built-in JIT.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>XPad uses the microphone for optional party chat during Xbox Cloud Gaming and Remote Play sessions.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_remotepairing._tcp</string>

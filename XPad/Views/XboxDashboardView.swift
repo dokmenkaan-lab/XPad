@@ -7,15 +7,19 @@ struct XboxDashboardView: View {
     @EnvironmentObject private var controllerHub: XPadControllerHub
     @EnvironmentObject private var xemuRunner: XPadXemuRunner
     @EnvironmentObject private var xeniaRunner: XPadXeniaRunner
+    @EnvironmentObject private var cloudManager: XPadCloudRemoteManager
 
     @State private var showJITSheet = false
     @State private var showSystemSheet = false
     @State private var showSettingsSheet = false
     @State private var showCatalogSheet = false
+    @State private var showCloudHub = false
+    @State private var cloudHubTab: CloudRemoteHubSheet.HubTab = .gamePass
     @State private var catalogInitialTab: CatalogAndPacksSheet.ActiveTab = .packs
     @State private var catalogInitialPack: XPadGamePack?
     @State private var inspectingGame: XPadGame?
     @State private var showGameImporter = false
+    @State private var autoPlayAfterImport = false
     @State private var showGuideDrawer = false
     @State private var activeBladeIndex = 0
     @State private var orbPulse = false
@@ -37,6 +41,34 @@ struct XboxDashboardView: View {
             if showGuideDrawer {
                 xboxGuideOverlay
                     .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+
+            if let progress = store.isoInstallProgress {
+                VStack {
+                    Spacer()
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                                .tint(XPadPalette.xboxGlow)
+                            Text("ISO Kuruluyor: \(store.isoInstallingTitle ?? "Xbox Oyunu")")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                            Spacer()
+                            Text("\(Int(progress * 100))%")
+                                .font(.caption.monospacedDigit().weight(.bold))
+                                .foregroundColor(XPadPalette.xboxGlow)
+                        }
+                        ProgressView(value: progress)
+                            .tint(XPadPalette.xboxGlow)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: 460)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.92)))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(XPadPalette.xboxNeon.opacity(0.65), lineWidth: 1))
+                    .padding(.bottom, 74)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
             if let toast = store.toastMessage {
@@ -75,6 +107,19 @@ struct XboxDashboardView: View {
                 .environmentObject(xemuRunner)
                 .environmentObject(xeniaRunner)
         }
+        .fullScreenCover(item: $cloudManager.activeStream, onDismiss: {
+            wireControllerNavigation()
+        }) { streamSession in
+            XboxCloudWebSessionView(session: streamSession)
+                .environmentObject(cloudManager)
+                .environmentObject(controllerHub)
+        }
+        .sheet(isPresented: $showCloudHub) {
+            CloudRemoteHubSheet(initialTab: cloudHubTab)
+                .environmentObject(store)
+                .environmentObject(controllerHub)
+                .environmentObject(cloudManager)
+        }
         .sheet(isPresented: $showJITSheet) {
             JITCenterSheet()
                 .environmentObject(jitManager)
@@ -102,13 +147,22 @@ struct XboxDashboardView: View {
             allowedContentTypes: [.data, .item],
             allowsMultipleSelection: true
         ) { result in
+            let shouldAutoPlay = autoPlayAfterImport
+            autoPlayAfterImport = false
             switch result {
             case .success(let urls):
-                for url in urls {
-                    do {
-                        try store.importGame(from: url)
-                    } catch {
-                        store.showToast("Import error: \(error.localizedDescription)")
+                Task { @MainActor in
+                    var firstInstalled: XPadGame?
+                    for url in urls {
+                        do {
+                            let game = try await store.installGameAsync(from: url)
+                            if firstInstalled == nil { firstInstalled = game }
+                        } catch {
+                            store.showToast("Kurulum hatası: \(error.localizedDescription)")
+                        }
+                    }
+                    if shouldAutoPlay, let game = firstInstalled {
+                        launchGameWithChecks(game)
                     }
                 }
             case .failure(let error):
@@ -268,15 +322,47 @@ struct XboxDashboardView: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 24) {
-                    // Quick Launch Hero Bar
-                    HStack(spacing: 16) {
+                    // Quick Launch Hero Grid
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
                         heroActionCard(
-                            title: "Add Xbox Game",
-                            subtitle: ".iso · .xiso · .xex · .xbla",
-                            icon: "plus.circle.fill",
-                            accent: XPadPalette.xboxNeon
+                            title: "ISO Kur & Oyna",
+                            subtitle: "Tek tuşla .iso / .xiso / .xex kur ve gir",
+                            icon: "play.circle.fill",
+                            accent: XPadPalette.xboxGlow
                         ) {
+                            autoPlayAfterImport = true
                             showGameImporter = true
+                        }
+
+                        heroActionCard(
+                            title: "Game Pass Cloud",
+                            subtitle: "Xbox Cloud Gaming · 20+ Oyun",
+                            icon: "cloud.fill",
+                            accent: Color(red: 0.08, green: 0.78, blue: 0.36)
+                        ) {
+                            cloudHubTab = .gamePass
+                            showCloudHub = true
+                        }
+
+                        heroActionCard(
+                            title: "Remote Play",
+                            subtitle: "Evdeki Xbox'a Bağlan & Uyandır",
+                            icon: "antenna.radiowaves.left.and.right",
+                            accent: XPadPalette.bladeCobalt
+                        ) {
+                            cloudHubTab = .remotePlay
+                            showCloudHub = true
+                        }
+
+                        heroActionCard(
+                            title: "60 Games & Packs",
+                            subtitle: "Auto Specs · \(store.currentHardwareTier.shortName)",
+                            icon: "sparkles.rectangle.stack.fill",
+                            accent: XPadPalette.bladePurple
+                        ) {
+                            catalogInitialTab = .packs
+                            catalogInitialPack = nil
+                            showCatalogSheet = true
                         }
 
                         heroActionCard(
@@ -290,17 +376,6 @@ struct XboxDashboardView: View {
                             } else {
                                 showSystemSheet = true
                             }
-                        }
-
-                        heroActionCard(
-                            title: "60 Games & Packs",
-                            subtitle: "Auto Specs · \(store.currentHardwareTier.shortName)",
-                            icon: "sparkles.rectangle.stack.fill",
-                            accent: XPadPalette.bladeCobalt
-                        ) {
-                            catalogInitialTab = .packs
-                            catalogInitialPack = nil
-                            showCatalogSheet = true
                         }
 
                         heroActionCard(
@@ -492,34 +567,53 @@ struct XboxDashboardView: View {
         switch bladeID {
         case 0:
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Button(action: { showGameImporter = true }) {
-                        Label("Add Game (.iso/.xiso/.xex)", systemImage: "plus.circle.fill")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(.black)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                            .background(Capsule().fill(Color.white))
-                    }
-                    Button(action: { store.activeSession = .originalDashboard }) {
-                        Label("Boot OG Dashboard", systemImage: "opticaldisc.fill")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(Capsule().fill(Color.black.opacity(0.35)))
-                    }
-                    Button(action: {
-                        catalogInitialTab = .packs
-                        catalogInitialPack = nil
-                        showCatalogSheet = true
-                    }) {
-                        Label("60 Games & Packs", systemImage: "sparkles.rectangle.stack.fill")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(Capsule().fill(Color.black.opacity(0.35)))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        Button(action: {
+                            autoPlayAfterImport = true
+                            showGameImporter = true
+                        }) {
+                            Label("ISO Kur & Oyna", systemImage: "play.circle.fill")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundColor(.black)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .background(Capsule().fill(Color.white))
+                        }
+                        Button(action: {
+                            cloudHubTab = .gamePass
+                            showCloudHub = true
+                        }) {
+                            Label("Game Pass Cloud", systemImage: "cloud.fill")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(Capsule().fill(Color.black.opacity(0.35)))
+                        }
+                        Button(action: {
+                            cloudHubTab = .remotePlay
+                            showCloudHub = true
+                        }) {
+                            Label("Remote Play", systemImage: "antenna.radiowaves.left.and.right")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(Capsule().fill(Color.black.opacity(0.35)))
+                        }
+                        Button(action: {
+                            catalogInitialTab = .packs
+                            catalogInitialPack = nil
+                            showCatalogSheet = true
+                        }) {
+                            Label("60 Games & Packs", systemImage: "sparkles.rectangle.stack.fill")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(Capsule().fill(Color.black.opacity(0.35)))
+                        }
                     }
                 }
                 if store.games.isEmpty {
@@ -600,20 +694,19 @@ struct XboxDashboardView: View {
                 VStack(alignment: .trailing, spacing: 18) {
                     orbMenuButton("PLAY GAME", icon: "play.fill") {
                         if let first = store.games.first {
-                            launchGame(first)
+                            launchGameWithChecks(first)
                         } else {
+                            autoPlayAfterImport = true
                             showGameImporter = true
                         }
                     }
-                    orbMenuButton("XBOX DASHBOARD", icon: "opticaldisc.fill") {
-                        if store.systemStatus.originalXboxReady {
-                            store.activeSession = .originalDashboard
-                        } else {
-                            showSystemSheet = true
-                        }
-                    }
-                    orbMenuButton("ADD DISC IMAGE", icon: "plus.circle.fill") {
+                    orbMenuButton("ISO KUR & OYNA", icon: "plus.circle.fill") {
+                        autoPlayAfterImport = true
                         showGameImporter = true
+                    }
+                    orbMenuButton("GAME PASS CLOUD", icon: "cloud.fill") {
+                        cloudHubTab = .gamePass
+                        showCloudHub = true
                     }
                     orbMenuButton("GAMES & PACKS", icon: "sparkles.rectangle.stack.fill") {
                         catalogInitialTab = .packs
@@ -644,6 +737,10 @@ struct XboxDashboardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 18) {
+                    orbMenuButton("REMOTE PLAY", icon: "antenna.radiowaves.left.and.right") {
+                        cloudHubTab = .remotePlay
+                        showCloudHub = true
+                    }
                     orbMenuButton("MEMORY & BIOS", icon: "internaldrive.fill") { showSystemSheet = true }
                     orbMenuButton("JIT CORE", icon: "bolt.fill") { showJITSheet = true }
                     orbMenuButton("SETTINGS", icon: "gearshape.fill") { showSettingsSheet = true }
@@ -708,7 +805,21 @@ struct XboxDashboardView: View {
                 }
                 Divider().overlay(Color.white.opacity(0.14))
 
-                guideRow("Import Game", icon: "plus.circle.fill") { showGuideDrawer = false; showGameImporter = true }
+                guideRow("ISO Kur & Oyna", icon: "play.circle.fill") {
+                    showGuideDrawer = false
+                    autoPlayAfterImport = true
+                    showGameImporter = true
+                }
+                guideRow("Game Pass Cloud", icon: "cloud.fill") {
+                    showGuideDrawer = false
+                    cloudHubTab = .gamePass
+                    showCloudHub = true
+                }
+                guideRow("Xbox Remote Play", icon: "antenna.radiowaves.left.and.right") {
+                    showGuideDrawer = false
+                    cloudHubTab = .remotePlay
+                    showCloudHub = true
+                }
                 guideRow("60 Games & Recommended Packs", icon: "sparkles.rectangle.stack.fill") {
                     showGuideDrawer = false
                     catalogInitialTab = .packs
@@ -860,7 +971,7 @@ struct XboxDashboardView: View {
     }
 
     private func gameTile(_ game: XPadGame, compact: Bool, focused: Bool = false) -> some View {
-        Button(action: { launchGame(game) }) {
+        Button(action: { launchGameWithChecks(game) }) {
             VStack(alignment: .leading, spacing: 8) {
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 12)
@@ -903,6 +1014,17 @@ struct XboxDashboardView: View {
                         .font(.caption2)
                         .foregroundColor(.white.opacity(0.6))
                 }
+
+                HStack(spacing: 6) {
+                    Image(systemName: "play.fill")
+                        .font(.caption2.bold())
+                    Text("Oyna")
+                        .font(.caption.weight(.black))
+                }
+                .foregroundColor(.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(XPadPalette.xboxGlow))
             }
             .padding(10)
             .frame(width: compact ? 185 : nil)
@@ -938,21 +1060,37 @@ struct XboxDashboardView: View {
             Image(systemName: "opticaldisc.fill")
                 .font(.system(size: 46))
                 .foregroundColor(XPadPalette.xboxNeon.opacity(0.85))
-            Text("No Xbox Games Added Yet")
+            Text("Henüz Xbox Oyunu Kurulmadı")
                 .font(.headline.weight(.bold))
                 .foregroundColor(.white)
-            Text("Import your legally dumped Original Xbox (.xiso/.iso) or Xbox 360 (.iso/.xex/.xbla) games, or drop them into Files → On My iPad → XPad.")
+            Text("Original Xbox (.xiso/.iso) veya Xbox 360 (.iso/.xex/.xbla) dosyanı seç — XPad otomatik kurup tek tuşla oyunu başlatsın. Ya da Game Pass Cloud / Remote Play ile hemen oyna.")
                 .font(.subheadline)
                 .foregroundColor(.white.opacity(0.72))
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 460)
-            Button(action: { showGameImporter = true }) {
-                Label("Import Xbox Game", systemImage: "plus.circle.fill")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
-                    .background(Capsule().fill(XPadPalette.xboxGlow))
+                .frame(maxWidth: 480)
+            HStack(spacing: 12) {
+                Button(action: {
+                    autoPlayAfterImport = true
+                    showGameImporter = true
+                }) {
+                    Label("ISO Kur & Oyna", systemImage: "play.circle.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(.black)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(XPadPalette.xboxGlow))
+                }
+                Button(action: {
+                    cloudHubTab = .gamePass
+                    showCloudHub = true
+                }) {
+                    Label("Game Pass Cloud", systemImage: "cloud.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.white.opacity(0.14)))
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -972,6 +1110,15 @@ struct XboxDashboardView: View {
         }
         .padding(12)
         .xpadGlassCard(radius: 12)
+    }
+
+    private func launchGameWithChecks(_ game: XPadGame) {
+        if game.generation == .originalXbox && !store.systemStatus.originalXboxReady {
+            store.showToast("Original Xbox için BIOS & MCPX gerekli — Sistem Dosyaları açılıyor.")
+            showSystemSheet = true
+            return
+        }
+        launchGame(game)
     }
 
     private func launchGame(_ game: XPadGame) {
