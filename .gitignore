@@ -1,0 +1,35 @@
+# Build artifacts
+build/
+DerivedData/
+*.xcarchive
+*.xcodeproj
+*.xcworkspace
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Vendored / fetched sources and cores (staged in CI)
+Vendor/
+utm/
+xenios-src/
+host-tool/
+.ccache/
+.lto-cache/
+.slang/
+
+# macOS / IDE noise
+.DS_Store
+._*
+*.swp
+xcuserdata/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# User secrets / signing
+*.mobileprovision
+*.p12
+*.cer
+*.mobiledevicepairing
+pairingFile.plist
