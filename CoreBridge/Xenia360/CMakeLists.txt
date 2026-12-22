@@ -2,7 +2,8 @@
 # Injected into xenios-src/src/xenia/app/CMakeLists.txt by scripts/patch_xenios_core.py.
 
 add_library(xpad-xenia-core SHARED
-  ${CMAKE_CURRENT_SOURCE_DIR}/xpad_xenia_bridge.mm
+  ${CMAKE_CURRENT_LIST_DIR}/xpad_xenia_bridge.mm
+  ${PROJECT_SOURCE_DIR}/src/xenia/ui/ios/game/surface_ios.mm
 )
 
 set_target_properties(xpad-xenia-core PROPERTIES
@@ -10,11 +11,11 @@ set_target_properties(xpad-xenia-core PROPERTIES
   INSTALL_NAME_DIR "@rpath"
   MACOSX_RPATH ON
   SKIP_BUILD_RPATH TRUE
-  PUBLIC_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/xpad_xenia_bridge.h"
+  PUBLIC_HEADER "${CMAKE_CURRENT_LIST_DIR}/xpad_xenia_bridge.h"
 )
 
 target_include_directories(xpad-xenia-core PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_LIST_DIR}
   ${PROJECT_SOURCE_DIR}/src
   ${PROJECT_SOURCE_DIR}/third_party/rapidjson/include
 )

@@ -67,6 +67,8 @@ jobs:
           path: |
             Vendor/Cores/Xbox360
             host-tool
+            .ccache
+            .slang-cache
           key: x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-${{ hashFiles('CoreBridge/Xenia360/**', 'scripts/patch_xenios_core.py', 'scripts/build_xenia_core.sh') }}
           restore-keys: |
             x360-core-${{ env.XENIOS_REF }}-${{ env.IOS_MIN }}-
@@ -87,7 +89,7 @@ jobs:
           fi
           ./scripts/build_xenia_core.sh "${{ env.XENIOS_REF }}" "${{ env.IOS_MIN }}" "Vendor/Cores/Xbox360" "xenios-src" "host-tool"
 
-      - name: Fetch and patch StikJIT ${{ env.STIKJIT_REF }}
+      - name: Fetch and patch StikJIT 2.0.1
         run: |
           git clone --depth 1 --branch "$STIKJIT_REF" \
             https://github.com/StikDebug/StikJIT.git Vendor/StikJIT-src

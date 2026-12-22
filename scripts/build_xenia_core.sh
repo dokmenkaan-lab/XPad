@@ -21,6 +21,7 @@ if [[ ! -d "$SRC_DIR/.git" ]]; then
   git clone --depth 1 --branch "$XENIOS_REF" https://github.com/xenios-jp/XeniOS.git "$SRC_DIR"
 fi
 
+REPO_ROOT="$PWD"
 echo "[xenia] Checking out required submodules..."
 pushd "$SRC_DIR" >/dev/null
 MODULES=()
@@ -34,9 +35,17 @@ JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 git submodule update --init --depth=1 -j"$JOBS" -- "${MODULES[@]}"
 git submodule update --init --recursive --depth=1 -j"$JOBS" -- third_party/wxWidgets
 
+if [[ -d "$REPO_ROOT/.slang-cache" && ! -d ".slang" ]]; then
+  cp -a "$REPO_ROOT/.slang-cache" ".slang"
+fi
+
 if [[ ! -d ".slang" ]]; then
   echo "[xenia] Downloading Slang shader compiler..."
   ./xenia-build.py slang
+fi
+
+if [[ -d ".slang" && ! -d "$REPO_ROOT/.slang-cache" ]]; then
+  cp -a ".slang" "$REPO_ROOT/.slang-cache"
 fi
 
 ./xenia-build.py fetchdata || true
