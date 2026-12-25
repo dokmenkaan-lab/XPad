@@ -311,33 +311,121 @@ final class XPadStore: ObservableObject {
                     try fm.removeItem(at: dest)
                 }
 
-                let attrs = (try? fm.attributesOfItem(atPath: sourceURL.path)) ?? [:]
-                let totalBytes = max(1, (attrs[.size] as? Int64) ?? 1)
+                var coordError: NSError?
+                var copyError: Error?
+                let coordinator = NSFileCoordinator()
+                coordinator.coordinate(readingItemAt: sourceURL, options: [], error: &coordError) { coordinatedURL in
+                    do {
+                        let attrs = (try? fm.attributesOfItem(atPath: coordinatedURL.path)) ?? [:]
+                        let totalBytes = max(1, (attrs[.size] as? Int64) ?? 1)
 
-                let reader = try FileHandle(forReadingFrom: sourceURL)
-                defer { try? reader.close() }
-                fm.createFile(atPath: dest.path, contents: nil)
-                let writer = try FileHandle(forWritingTo: dest)
-                defer { try? writer.close() }
+                        let reader = try FileHandle(forReadingFrom: coordinatedURL)
+                        defer { try? reader.close() }
+                        fm.createFile(atPath: dest.path, contents: nil)
+                        let writer = try FileHandle(forWritingTo: dest)
+                        defer { try? writer.close() }
 
-                let chunkSize = 4 * 1024 * 1024 // 4 MB chunks
-                var copied: Int64 = 0
-                var lastReported = -1.0
+                        let chunkSize = 4 * 1024 * 1024
+                        var copied: Int64 = 0
+                        var lastReported = -1.0
 
-                while true {
-                    let data = try reader.read(upToCount: chunkSize) ?? Data()
-                    if data.isEmpty { break }
-                    try writer.write(contentsOf: data)
-                    copied += Int64(data.count)
-                    let progress = min(0.99, Double(copied) / Double(totalBytes))
-                    if progress - lastReported >= 0.02 || progress >= 0.99 {
-                        lastReported = progress
-                        await MainActor.run {
-                            self?.isoInstallProgress = progress
+                        while true {
+                            let data = try reader.read(upToCount: chunkSize) ?? Data()
+                            if data.isEmpty { break }
+                            try writer.write(contentsOf: data)
+                            copied += Int64(data.count)
+                            let progress = min(0.99, Double(copied) / Double(totalBytes))
+                            if progress - lastReported >= 0.02 || progress >= 0.99 {
+                                lastReported = progress
+                                DispatchQueue.main.async {
+                                    self?.isoInstallProgress = progress
+                                }
+                            }
+                        }
+                    } catch {
+                        // Fallback to FileManager.copyItem if FileHandle fails on a virtual provider
+                        do {
+                            if fm.fileExists(atPath: dest.path) {
+                                try? fm.removeItem(at: dest)
+                            }
+                            try fm.copyItem(at: coordinatedURL, to: dest)
+                        } catch let fallbackError {
+                            copyError = fallbackError
                         }
                     }
                 }
+                if let coordError { throw coordError }
+                if let copyError { throw copyError }
             }.value
+        }
+
+        isoInstallProgress = 1.0
+        return registerInstalledGame(at: dest, generation: detectedGen)
+    }
+
+    @discardableResult
+    func downloadAndInstallGame(from remoteURL: URL, generation: XPadConsoleGeneration? = nil) async throws -> XPadGame {
+        let rawName = remoteURL.lastPathComponent.isEmpty ? "xbox_game.iso" : remoteURL.lastPathComponent
+        let fileName = rawName.removingPercentEncoding ?? rawName
+        let ext = (fileName as NSString).pathExtension.lowercased()
+        let finalFileName = ["iso", "xiso", "xex", "xbla"].contains(ext) ? fileName : "\(fileName).iso"
+
+        let fakeURL = URL(fileURLWithPath: "/\(finalFileName)")
+        let detectedGen = detectGeneration(for: fakeURL, override: generation)
+        let targetDir = (detectedGen == .originalXbox) ? ogROMsURL : x360ROMsURL
+        let dest = targetDir.appendingPathComponent(finalFileName)
+        let cleanName = (finalFileName as NSString).deletingPathExtension
+            .replacingOccurrences(of: "_", with: " ")
+            .replacingOccurrences(of: ".", with: " ")
+
+        isoInstallingTitle = "İndiriliyor: \(cleanName)"
+        isoInstallProgress = 0.01
+        defer {
+            isoInstallProgress = nil
+            isoInstallingTitle = nil
+        }
+
+        let (bytes, response) = try await URLSession.shared.bytes(from: remoteURL)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw NSError(
+                domain: "XPadDownload",
+                code: http.statusCode,
+                userInfo: [NSLocalizedDescriptionKey: "Sunucu hatası (HTTP \(http.statusCode))"]
+            )
+        }
+
+        let expectedLength = max(1, response.expectedContentLength)
+        let fm = FileManager.default
+        try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
+        if fm.fileExists(atPath: dest.path) {
+            try fm.removeItem(at: dest)
+        }
+        fm.createFile(atPath: dest.path, contents: nil)
+        let writer = try FileHandle(forWritingTo: dest)
+        defer { try? writer.close() }
+
+        var buffer = Data()
+        buffer.reserveCapacity(1024 * 1024)
+        var received: Int64 = 0
+        var lastReported = -1.0
+
+        for try await byte in bytes {
+            buffer.append(byte)
+            if buffer.count >= 1024 * 1024 {
+                try writer.write(contentsOf: buffer)
+                received += Int64(buffer.count)
+                buffer.removeAll(keepingCapacity: true)
+                let progress = expectedLength > 1
+                    ? min(0.99, Double(received) / Double(expectedLength))
+                    : min(0.95, Double(received) / Double(received + 10_000_000))
+                if progress - lastReported >= 0.01 {
+                    lastReported = progress
+                    isoInstallProgress = progress
+                }
+            }
+        }
+        if !buffer.isEmpty {
+            try writer.write(contentsOf: buffer)
         }
 
         isoInstallProgress = 1.0

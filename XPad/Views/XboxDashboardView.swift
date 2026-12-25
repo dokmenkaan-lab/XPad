@@ -142,32 +142,11 @@ struct XboxDashboardView: View {
             GameOverrideInspectorSheet(game: game, settings: store.settings)
                 .environmentObject(store)
         }
-        .fileImporter(
-            isPresented: $showGameImporter,
-            allowedContentTypes: [.data, .item],
-            allowsMultipleSelection: true
-        ) { result in
-            let shouldAutoPlay = autoPlayAfterImport
-            autoPlayAfterImport = false
-            switch result {
-            case .success(let urls):
-                Task { @MainActor in
-                    var firstInstalled: XPadGame?
-                    for url in urls {
-                        do {
-                            let game = try await store.installGameAsync(from: url)
-                            if firstInstalled == nil { firstInstalled = game }
-                        } catch {
-                            store.showToast("Kurulum hatası: \(error.localizedDescription)")
-                        }
-                    }
-                    if shouldAutoPlay, let game = firstInstalled {
-                        launchGameWithChecks(game)
-                    }
-                }
-            case .failure(let error):
-                store.showToast(error.localizedDescription)
+        .sheet(isPresented: $showGameImporter) {
+            ISOInstallerSheet { installedGame in
+                launchGameWithChecks(installedGame)
             }
+            .environmentObject(store)
         }
     }
 
