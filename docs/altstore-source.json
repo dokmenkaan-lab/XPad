@@ -32,13 +32,13 @@
       "versions": [
         {
           "version": "1.0.0",
-          "buildVersion": "15",
-          "date": "2026-12-22",
-          "localizedDescription": "XPad build-15 (built 2026-12-22) with Original Xbox, Xbox 360, and built-in StikJIT.",
-          "downloadURL": "https://github.com/dokmenkaan-lab/XPad/releases/download/build-15/XPad.ipa",
-          "size": 17676213,
+          "buildVersion": "17",
+          "date": "2026-12-25",
+          "localizedDescription": "XPad build-17 (built 2026-12-25) with Original Xbox, Xbox 360, and built-in StikJIT.",
+          "downloadURL": "https://github.com/dokmenkaan-lab/XPad/releases/download/build-17/XPad.ipa",
+          "size": 17705414,
           "minOSVersion": "17.4",
-          "sha256": "8fe5df45f88e4cd7b936687c50f4cfa885fc495fed2385a762d5678179f6b89e"
+          "sha256": "c52190f23acb4f7d21aaf99b61043a0b5958a7c1195329445395548818507eee"
         }
       ]
     }
